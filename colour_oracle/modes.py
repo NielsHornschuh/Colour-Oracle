@@ -31,3 +31,8 @@ def get_mode(key=DEFAULT_MODE):
     """Geef de spelvorm bij een sleutel uit MODES."""
     rounds, threshold = MODES[key]
     return Mode(key, rounds, threshold)
+
+
+def score_key(mode, talks):
+    """Sleutel voor de scores. Een spel met pratende AI heeft een eigen record."""
+    return mode.key + "_talk" if talks else mode.key

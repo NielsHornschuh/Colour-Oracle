@@ -2,12 +2,12 @@
 
 import tkinter as tk
 
-from colour_oracle.engine.insights import accuracy_history, analyse
+from colour_oracle.engine.insights import accuracy_history, analyse, hint_effect
 from colour_oracle.i18n import colour_name, tr
 from colour_oracle.ui.accuracy_chart import AccuracyChart
 from colour_oracle.ui.scaling import px
 from colour_oracle.ui.theme import ACCENT, ACCENT_HOVER, BAD, BG, FG, FONT, GOLD, GOOD, MUTED, PANEL
-from colour_oracle.ui.widgets import FlatButton
+from colour_oracle.ui.widgets import FlatButton, StreakLabel
 
 
 class GameOverScreen(tk.Frame):
@@ -25,8 +25,9 @@ class GameOverScreen(tk.Frame):
         self.message.pack(padx=px(40))
         self.stats = self._line(card, size=12)
         self.stats.pack(pady=(px(8), 0))
+        self.streak = StreakLabel(card, bg=PANEL, font=(FONT, 12, "bold"))
+        self.streak.pack(pady=(px(4), 0))
         self.best = self._line(card, fg=GOLD, size=11)
-        self.best.pack()
 
         self.chart = AccuracyChart(card)
         self.chart.pack(padx=px(40), pady=(px(6), px(6)))
@@ -37,6 +38,8 @@ class GameOverScreen(tk.Frame):
         self.insight_labels = [self._line(card, size=11) for _ in range(self.INSIGHTS)]
         for label in self.insight_labels:
             label.pack(padx=px(40))
+        # Alleen na een spel met pratende AI: wat de verstopte hints deden
+        self.hints = self._line(card, fg=FG, size=11)
 
         self.note = self._line(card, size=10)
         self.note.pack(padx=px(40), pady=(px(10), 0))
@@ -47,7 +50,7 @@ class GameOverScreen(tk.Frame):
         self.play_button.pack(pady=(px(14), px(4)))
         # Terug naar het beginscherm
         self.menu_button = FlatButton(card, on_menu, bg=PANEL, size=11, bold=False, padx=10, pady=4)
-        self.menu_button.pack(pady=(0, px(12)))
+        self.menu_button.pack(pady=(0, px(10)))
 
     @staticmethod
     def _line(card, fg=MUTED, size=11):
@@ -58,7 +61,7 @@ class GameOverScreen(tk.Frame):
         self.play_button.config(text=tr("play_again"))
         self.menu_button.config(text=tr("back_menu"))
 
-    def show(self, mode, rounds, brain, demo=False, new_best=False):
+    def show(self, mode, rounds, brain, profile, demo=False, new_best=False):
         """Vul het scherm met de uitslag van dit spel."""
         hits = sum(r.hit for r in rounds)
         won = hits <= mode.max_hits
@@ -79,7 +82,9 @@ class GameOverScreen(tk.Frame):
             "final_stats", pct=hits / len(rounds) * 100, hits=hits,
             word=tr("word_one" if hits == 1 else "word_other"), rounds=len(rounds),
         ))
-        self.best.config(text=tr("new_best") if new_best else "")
+        self.streak.show(profile)
+        self.best.config(text=tr("new_best"))
+        self._toggle_line(self.best, new_best, after=self.streak)
         self.chart.show(accuracy_history(rounds), mode.threshold)
 
         title = tr("insights_clear" if clear else "insights_unclear") if insights else ""
@@ -92,12 +97,26 @@ class GameOverScreen(tk.Frame):
                 fg=GOLD if insight and insight.clear else MUTED,
             )
 
+        hinted, followed = hint_effect(rounds)
+        self.hints.config(text=tr(
+            "hint_result", n=hinted, k=followed, expected=f"{hinted / 4:.0f}"
+        ))
+        self._toggle_line(self.hints, hinted > 0, after=self.insight_labels[-1])
+
         note = tr("win_note", pct=mode.pct, max=mode.max_hits)
         top = brain.top_strategy()
         if not won and top:
             # Bij een nederlaag: noem de lerende strategie met het hoogste gewicht
             note += tr("top_strategy", label=top.label)
         self.note.config(text=note)
+
+    @staticmethod
+    def _toggle_line(label, visible, after):
+        # Een verborgen regel neemt geen ruimte in
+        if visible:
+            label.pack(after=after, padx=px(40), pady=(px(4), 0))
+        else:
+            label.pack_forget()
 
     @staticmethod
     def _describe(insight):

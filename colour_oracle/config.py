@@ -18,6 +18,8 @@ DEFAULT_MODE = "normal"  # spelvorm die bij het opstarten gekozen is
 REVEAL_MS = 750          # hoe lang de gok van de AI zichtbaar blijft na een keuze
 SHUFFLE_MS = 250         # duur van de schudanimatie
 CREATOR_NAME = "Niels"   # naam op het beginscherm, voor vragen en uitleg
+REWARD_STREAK = 3        # zoveel keer op rij winnen levert een beloning op, 0 = geen beloning
+AI_TALKS = False         # praat de AI tijdens het spel? Dit is de beginstand op het beginscherm
 SEED = None              # vast getal = elk spel dezelfde tegels en AI-loting, None = willekeurig
 
 # ---------------------------------------------------------------------------
@@ -25,7 +27,7 @@ SEED = None              # vast getal = elk spel dezelfde tegels en AI-loting, N
 # ---------------------------------------------------------------------------
 ETA = 1.0                # leersnelheid van de multiplicative weights update
 FLOOR = 0.03             # kleinste aandeel dat een strategie mag houden
-MEMORY_GAMES = 10        # aantal spellen dat de AI onthoudt als het geheugen aanstaat
+MEMORY_GAMES = 10        # aantal spellen dat de AI van een speler onthoudt
 
 # Strategieën in het spel, in weergavevolgorde. Haal een sleutel weg om een
 # strategie uit te zetten.

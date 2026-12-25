@@ -1,7 +1,7 @@
 """Zoekt na afloop patronen in de keuzes van de speler, voor het eindscherm."""
 
 import math
-from typing import NamedTuple
+from typing import NamedTuple, Optional
 
 from colour_oracle.constants import N
 
@@ -12,6 +12,7 @@ class Round(NamedTuple):
     order: tuple
     pos: int      # gekozen schermpositie
     guess: int    # kleur die de AI vooraf vastlegde
+    hint: Optional[int] = None   # kleur waar de AI vlak voor de keuze op zinspeelde
 
     @property
     def colour(self):
@@ -66,6 +67,12 @@ def analyse(rounds):
         _insight("favourite_position", positions[top_pos], len(rounds), Z_FAVOURITE, top_pos),
     ]
     return sorted((i for i in found if i), key=lambda i: -i.strength)
+
+
+def hint_effect(rounds):
+    """Geef (aantal kleurhints, hoe vaak de speler de hint volgde)."""
+    hinted = [r for r in rounds if r.hint is not None]
+    return len(hinted), sum(r.colour == r.hint for r in hinted)
 
 
 def accuracy_history(rounds):

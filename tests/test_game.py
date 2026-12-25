@@ -9,8 +9,10 @@ import unittest
 from pathlib import Path
 
 from colour_oracle import config
-from colour_oracle.engine.insights import Round, accuracy_history, analyse
-from colour_oracle.i18n import TEXT
+from colour_oracle.constants import NAMES
+from colour_oracle.engine.insights import Round, accuracy_history, analyse, hint_effect
+from colour_oracle.engine.talker import Talker
+from colour_oracle.i18n import SAY, TEXT
 from colour_oracle.modes import Mode, get_mode
 from colour_oracle.profile import Profile
 from colour_oracle.validation import find_problems
@@ -50,6 +52,8 @@ class ValidationTest(unittest.TestCase):
             {"MODES": {"normal": (100, 27)}},
             {"DEFAULT_MODE": "typo"},
             {"REVEAL_MS": -1},
+            {"REWARD_STREAK": -1},
+            {"AI_TALKS": "ja"},
             {"SEED": "abc"},
             {"DEFAULT_LANGUAGE": "de"},
         )
@@ -66,6 +70,43 @@ class TextTest(unittest.TestCase):
         self.assertEqual(TEXT["nl"].keys(), TEXT["en"].keys())
         for key in TEXT["nl"]:
             self.assertEqual(fields(TEXT["nl"][key]), fields(TEXT["en"][key]), key)
+
+
+class TalkTest(unittest.TestCase):
+    def test_both_languages_have_the_same_number_of_lines(self):
+        def shape(lines):
+            return {group: len(texts) for group, texts in lines.items()}
+
+        self.assertEqual(shape(SAY["nl"]), shape(SAY["en"]))
+        for name in NAMES:
+            self.assertIn("hint_" + name, SAY["nl"])
+
+    def test_hints_never_name_a_colour(self):
+        for code, lines in SAY.items():
+            names = [TEXT[code]["colour_" + name].lower() for name in NAMES]
+            for group, texts in lines.items():
+                for text in texts:
+                    self.assertLessEqual(len(text), 60, text)
+                    if group.startswith("hint_"):
+                        self.assertFalse([n for n in names if n in text.lower()], text)
+
+    def test_pace_and_hint_colours(self):
+        talker = Talker(SAY["nl"], random.Random(1))
+        log = [Round((0, 1, 2, 3), 0, 0), Round((0, 1, 2, 3), 1, 0)]
+        remarks = [talker.next_remark(log) for _ in range(6000)]
+        spoken = [i for i, remark in enumerate(remarks) if remark]
+        gaps = {b - a for a, b in zip(spoken, spoken[1:])}
+        self.assertEqual(gaps, set(Talker.GAPS))
+        hints = [r.hint for r in remarks if r and r.hint is not None]
+        for colour in range(4):
+            self.assertAlmostEqual(hints.count(colour) / len(hints), 0.25, delta=0.05)
+        for remark in filter(None, remarks):
+            self.assertLess(remark.index, len(SAY["nl"][remark.group]))
+
+    def test_hint_effect_counts_only_hinted_rounds(self):
+        order = (0, 1, 2, 3)
+        rounds = [Round(order, 0, 1, hint=0), Round(order, 1, 1, hint=0), Round(order, 2, 1)]
+        self.assertEqual(hint_effect(rounds), (2, 1))
 
 
 class InsightTest(unittest.TestCase):
@@ -116,12 +157,24 @@ class ProfileTest(unittest.TestCase):
         self.assertFalse(profile.record("normal", True, 0.24))   # eerste spel
         self.assertTrue(profile.record("normal", True, 0.22))
         self.assertFalse(profile.record("normal", False))        # niet uitgespeeld
-        self.assertEqual(
-            Profile(self.path).score("normal"),
-            {"games": 3, "wins": 2, "streak": 0, "best_streak": 2, "best": 0.22},
-        )
+        loaded = Profile(self.path)
+        self.assertEqual(loaded.score("normal"), {"games": 3, "wins": 2, "best": 0.22})
+        self.assertEqual((loaded.streak, loaded.best_streak), (0, 2))
 
-    def test_memory_keeps_the_latest_games_and_can_be_wiped(self):
+    def test_streak_counts_across_modes(self):
+        profile = Profile(self.path)
+        for mode in ("quick", "normal", "quick_talk"):
+            profile.record(mode, True, 0.2)
+        self.assertEqual(Profile(self.path).streak, 3)
+
+    def test_profile_of_the_previous_version_still_loads(self):
+        old = {"games": 1, "wins": 1, "streak": 1, "best_streak": 1, "best": 0.2}
+        self.path.write_text(json.dumps({"scores": {"quick": old}, "memory": []}), encoding="utf-8")
+        profile = Profile(self.path)
+        self.assertEqual(profile.score("quick"), {"games": 1, "wins": 1, "best": 0.2})
+        self.assertEqual(profile.best_streak, 1)
+
+    def test_new_player_wipes_memory_and_streak_but_not_records(self):
         profile = Profile(self.path)
         profile.record("quick", True, 0.2)
         for i in range(config.MEMORY_GAMES + 3):
@@ -129,9 +182,11 @@ class ProfileTest(unittest.TestCase):
         loaded = Profile(self.path)
         self.assertEqual(len(loaded.memory), config.MEMORY_GAMES)
         self.assertEqual(loaded.memory, profile.memory)
-        loaded.forget()
-        self.assertEqual(Profile(self.path).memory, [])
-        self.assertEqual(Profile(self.path).score("quick")["games"], 1)
+        self.assertEqual(loaded.streak, 1)
+        loaded.new_player()
+        fresh = Profile(self.path)
+        self.assertEqual((fresh.memory, fresh.streak, fresh.best_streak), ([], 0, 1))
+        self.assertEqual(fresh.score("quick")["best"], 0.2)
 
     def test_broken_file_is_set_aside(self):
         self.path.write_text("{kapot", encoding="utf-8")

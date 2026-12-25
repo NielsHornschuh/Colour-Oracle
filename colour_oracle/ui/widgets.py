@@ -2,9 +2,10 @@
 
 import tkinter as tk
 
+from colour_oracle.config import CREATOR_NAME, REWARD_STREAK
 from colour_oracle.i18n import get_language, tr
 from colour_oracle.ui.scaling import px
-from colour_oracle.ui.theme import ACCENT, BG, FG, FONT, MUTED, PANEL2
+from colour_oracle.ui.theme import ACCENT, BG, FG, FONT, GOLD, MUTED, PANEL2
 
 
 class FlatButton(tk.Label):
@@ -44,9 +45,10 @@ class ConfirmButton(FlatButton):
 
     CONFIRM_MS = 3000   # daarna vervalt de vraag
 
-    def __init__(self, master, command, needs_confirm, **options):
+    def __init__(self, master, command, needs_confirm, question=lambda: tr("confirm"), **options):
         super().__init__(master, command, **options)
         self.needs_confirm = needs_confirm
+        self.question = question   # geeft de tekst voor de tweede klik
         self.label = ""
         self.job = None     # loopt zolang de knop op de tweede klik wacht
 
@@ -63,12 +65,28 @@ class ConfirmButton(FlatButton):
 
     def _invoke(self, event=None):
         if self.job is None and self.needs_confirm():
-            self.config(text=tr("confirm"))
+            self.config(text=self.question())
             self.job = self.after(self.CONFIRM_MS, self.disarm)
         else:
             self.disarm()
             self.command()
         return "break"
+
+
+class StreakLabel(tk.Label):
+    """De winreeks van de huidige speler, met een ster per behaalde winst."""
+
+    def show(self, profile):
+        n, goal = profile.streak, REWARD_STREAK
+        if not goal:
+            self.config(text=tr("streak_plain", n=n, best=profile.best_streak), fg=MUTED)
+            return
+        stars = "★" * min(n, goal) + "☆" * max(0, goal - n)
+        if n >= goal:
+            text = tr("streak_reward", stars=stars, n=n, name=CREATOR_NAME)
+        else:
+            text = tr("streak_goal", stars=stars, left=goal - n)
+        self.config(text=text, fg=GOLD if n else MUTED)
 
 
 class LanguageSwitch(tk.Frame):

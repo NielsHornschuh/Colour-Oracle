@@ -1,4 +1,4 @@
-"""Het dev screen: strategieën met gewichten en een schakelaar voor de AI-voorspelling."""
+"""Het dev screen: strategieën met gewichten en schakelaars voor de showcase."""
 
 import tkinter as tk
 
@@ -7,22 +7,27 @@ from colour_oracle.i18n import tr
 from colour_oracle.ui.brain_panel import BrainPanel
 from colour_oracle.ui.scaling import px
 from colour_oracle.ui.theme import BG, FG, FONT, GOOD, MUTED, PANEL, PANEL2
+from colour_oracle.ui.widgets import ConfirmButton
 
 
 class DevPanel(tk.Frame):
     """Dev screen in een eigen kolom rechts van het spel, zodat het niets bedekt.
 
-    Het toont altijd de strategieën met hun gewichten en heeft één schakelaar voor
-    de voorspelling van de AI voor de keuze. Niets hier verandert hoe de AI
-    voorspelt, maar een spel met zichtbare voorspelling telt als demo.
+    Het toont altijd de strategieën met hun gewichten en heeft twee schakelaars:
+      - de voorspelling tonen voor de keuze; zo'n spel telt als demo;
+      - het geheugen van de AI. Dat laadt aan het begin van een spel, dus een
+        wijziging geldt vanaf het volgende spel.
+    De knop Nieuwe speler wist de winreeks en dat geheugen voor de volgende bezoeker.
     """
 
-    def __init__(self, master, brain, on_prediction_toggle):
-        super().__init__(master, bg=PANEL, padx=px(16), pady=px(14))
+    def __init__(self, master, brain, on_prediction_toggle, on_memory_toggle, on_new_player):
+        super().__init__(master, bg=PANEL, padx=px(16), pady=px(10))
         self.brain = brain
         self.on_prediction_toggle = on_prediction_toggle
+        self.on_memory_toggle = on_memory_toggle
         self.is_open = False          # staat het paneel open
         self.show_prediction = False  # schakelaar: AI-voorspelling tonen voor de keuze
+        self.use_memory = True        # schakelaar: leert de AI van eerdere spellen
 
         self.title_label = tk.Label(self, text="", bg=PANEL, fg=FG, font=(FONT, 12, "bold"))
         self.title_label.pack(anchor="w")
@@ -32,17 +37,21 @@ class DevPanel(tk.Frame):
             justify="left", anchor="nw", height=2,
         )
         self.note.pack(anchor="w", fill="x", pady=(0, px(10)))
-        self.prediction_name, self.prediction_state = self._toggle(
-            "", self._toggle_prediction
+        self.prediction_name, self.prediction_state = self._toggle(self._toggle_prediction)
+        self.memory_name, self.memory_state = self._toggle(self._toggle_memory)
+        self.new_player_button = ConfirmButton(
+            self, on_new_player, needs_confirm=lambda: True,
+            question=lambda: tr("new_player_confirm"), fg=FG,
         )
+        self.new_player_button.pack(fill="x", pady=px(3))
         # De strategieën en gewichten staan er altijd, dus het paneel heeft een vaste grootte
         self.weights_label = tk.Label(self, text="", bg=PANEL, fg=MUTED, font=(FONT, 9))
-        self.weights_label.pack(anchor="w", pady=(px(10), px(8)))
+        self.weights_label.pack(anchor="w", pady=(px(6), px(4)))
         sub_rows = 3 if "reaction" in brain.active else 0   # de drie vertrouwensbalken
         self.brain_panel = BrainPanel(self, len(brain.strategies), sub_rows)
         self.brain_panel.pack()
 
-    def _toggle(self, text, command):
+    def _toggle(self, command):
         # Een klikbare rij met een AAN/UIT-label. Geeft het naamlabel en het statuslabel terug.
         row = tk.Frame(
             self, bg=PANEL2, cursor="hand2", takefocus=1,
@@ -50,12 +59,12 @@ class DevPanel(tk.Frame):
         )
         row.pack(fill="x", pady=px(3))
         name = tk.Label(
-            row, text=text, bg=PANEL2, fg=FG, font=(FONT, 10), anchor="w",
+            row, text="", bg=PANEL2, fg=FG, font=(FONT, 10), anchor="w",
             padx=px(12), pady=px(8),
         )
         name.pack(side="left", fill="x", expand=True)
         state = tk.Label(
-            row, text="OFF", bg=BG, fg=MUTED, font=(FONT, 9, "bold"), width=5, pady=px(3)
+            row, text="", bg=BG, fg=MUTED, font=(FONT, 9, "bold"), width=5, pady=px(3)
         )
         state.pack(side="right", padx=px(10))
 
@@ -69,26 +78,35 @@ class DevPanel(tk.Frame):
         row.bind("<space>", invoke)
         return name, state
 
-    def _paint_toggle(self):
-        # Kleur en tekst van het statuslabel volgen de stand van de schakelaar
-        on = self.show_prediction
-        self.prediction_state.config(
-            text=tr("on") if on else tr("off"), bg=GOOD if on else BG,
-            fg="#10131c" if on else MUTED,
-        )
+    def _paint_toggles(self):
+        # Kleur en tekst van een statuslabel volgen de stand van de schakelaar
+        for state, on in (
+            (self.prediction_state, self.show_prediction), (self.memory_state, self.use_memory)
+        ):
+            state.config(
+                text=tr("on") if on else tr("off"), bg=GOOD if on else BG,
+                fg="#10131c" if on else MUTED,
+            )
 
     def _toggle_prediction(self):
         self.show_prediction = not self.show_prediction
-        self._paint_toggle()
+        self._paint_toggles()
         self.on_prediction_toggle()
+
+    def _toggle_memory(self):
+        self.use_memory = not self.use_memory
+        self._paint_toggles()
+        self.on_memory_toggle()
 
     def relabel(self):
         # Zet alle teksten in de huidige taal
         self.title_label.config(text=tr("dev_title"))
         self.note.config(text=tr("dev_note"))
         self.prediction_name.config(text=tr("dev_prediction"))
+        self.memory_name.config(text=tr("dev_memory"))
+        self.new_player_button.set_text(tr("new_player"))
         self.weights_label.config(text=tr("dev_weights"))
-        self._paint_toggle()
+        self._paint_toggles()
 
     def toggle(self, stage):
         """Open of sluit het paneel rechts van `stage`, het frame met het spel."""

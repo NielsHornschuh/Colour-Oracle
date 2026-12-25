@@ -6,24 +6,25 @@ __lazy_modules__ = {"math"}
 import math
 import tkinter as tk
 
-from colour_oracle.config import CREATOR_NAME, MODES
+from colour_oracle.config import AI_TALKS, CREATOR_NAME, MODES
 from colour_oracle.constants import COLOURS, N, NAMES
 from colour_oracle.i18n import mode_name, tr
-from colour_oracle.modes import get_mode
+from colour_oracle.modes import get_mode, score_key
 from colour_oracle.ui.drawing import rounded_points
 from colour_oracle.ui.scaling import px
 from colour_oracle.ui.theme import ACCENT, ACCENT_HOVER, BG, FG, FONT, GOLD, GOOD, MUTED, PANEL, PANEL2
-from colour_oracle.ui.widgets import ConfirmButton, FlatButton, LanguageSwitch
+from colour_oracle.ui.widgets import FlatButton, LanguageSwitch, StreakLabel
 
 
 class HomeScreen(tk.Frame):
-    """Beginscherm. De gekozen spelvorm en de geheugenstand worden hier bewaard."""
+    """Beginscherm. De gekozen spelvorm en of de AI praat worden hier bewaard."""
 
-    def __init__(self, master, profile, on_start, on_language):
+    def __init__(self, master, profile, on_start, on_language, memory_is_on):
         super().__init__(master, bg=BG)
         self.profile = profile
         self.mode = get_mode()
-        self.use_memory = False   # mag de AI eerdere spellen gebruiken en bewaren
+        self.memory_is_on = memory_is_on
+        self.talks = AI_TALKS     # praat de AI tijdens het spel
         self.job = None           # lopende animatiestap
         self.tick = 0
         self.offsets = [0.0] * N  # huidige verticale afwijking per kleurvlak
@@ -64,7 +65,7 @@ class HomeScreen(tk.Frame):
 
         # Kaart met het doel van het spel
         mission = tk.Frame(card, bg=PANEL)
-        mission.pack(pady=(px(14), 0), fill="x")
+        mission.pack(pady=(px(10), 0), fill="x")
         self.mission_title = tk.Label(
             mission, text="", bg=PANEL, fg=GOLD, font=(FONT, 10, "bold")
         )
@@ -76,12 +77,16 @@ class HomeScreen(tk.Frame):
 
         # Spelvormen, met de score van de gekozen vorm eronder
         modes = tk.Frame(card, bg=BG)
-        modes.pack(pady=(px(14), px(4)))
+        modes.pack(pady=(px(10), px(2)))
         self.mode_buttons = {}
         for key in MODES:
             button = FlatButton(modes, lambda k=key: self._choose_mode(k), size=11, pady=7)
             button.pack(side="left", padx=px(2))
             self.mode_buttons[key] = button
+        self.talk_button = FlatButton(card, self._toggle_talk)
+        self.talk_button.pack(pady=(0, px(4)))
+        self.streak_label = StreakLabel(card, bg=BG, font=(FONT, 12, "bold"))
+        self.streak_label.pack()
         self.score_label = tk.Label(card, text="", bg=BG, fg=MUTED, font=(FONT, 10))
         self.score_label.pack()
 
@@ -89,18 +94,13 @@ class HomeScreen(tk.Frame):
         self.button = FlatButton(
             card, on_start, bg=ACCENT, fg="#ffffff", hover=ACCENT_HOVER, size=20, padx=80, pady=10
         )
-        self.button.pack(pady=(px(14), px(4)))
+        self.button.pack(pady=(px(8), px(2)))
         self.enter_hint = tk.Label(card, text="", bg=BG, fg=MUTED, font=(FONT, 10))
         self.enter_hint.pack()
 
-        # Geheugen van de AI: standaard uit, zodat bezoekers elkaar niet beïnvloeden
-        memory = tk.Frame(card, bg=BG)
-        memory.pack(pady=(px(10), 0))
-        self.memory_button = FlatButton(memory, self._toggle_memory)
-        self.memory_button.pack(side="left")
-        self.forget_button = ConfirmButton(
-            memory, self._forget, needs_confirm=lambda: True, bg=BG, bold=False
-        )
+        # Wat de AI van deze speler weet
+        self.memory_label = tk.Label(card, text="", bg=BG, fg=MUTED, font=(FONT, 10))
+        self.memory_label.pack(pady=(px(8), 0))
 
         # Verwijzing onderaan het scherm
         self.footer = tk.Label(self, text="", bg=BG, fg=MUTED, font=(FONT, 11))
@@ -127,41 +127,38 @@ class HomeScreen(tk.Frame):
             )
             active = key == self.mode.key
             button.set_colours(ACCENT if active else PANEL2, "#ffffff" if active else MUTED)
+        self.talk_button.config(text=tr("talk", state=tr("on" if self.talks else "off")))
+        self.talk_button.set_colours(PANEL2, GOOD if self.talks else MUTED)
+        self.streak_label.show(self.profile)
         self._show_score()
-        self._show_memory()
+        self.show_memory()
 
     def _choose_mode(self, key):
         self.mode = get_mode(key)
         self.relabel()
 
     def _show_score(self):
-        score = self.profile.score(self.mode.key)
+        score = self.profile.score(score_key(self.mode, self.talks))
         if not score["games"]:
             self.score_label.config(text=tr("score_empty"))
             return
         best = "--" if score["best"] is None else f"{score['best'] * 100:.1f}%"
-        self.score_label.config(text=tr("score", **{**score, "best": best}))
+        self.score_label.config(text=tr("score", best=best, wins=score["wins"], games=score["games"]))
 
-    def _show_memory(self):
+    def show_memory(self):
+        """Werk de regel over het geheugen bij, ook na een wissel in het dev screen."""
         games = len(self.profile.memory)
-        self.memory_button.config(
-            text=tr("memory_on", n=games) if self.use_memory else tr("memory_off")
-        )
-        self.memory_button.set_colours(PANEL2, GOOD if self.use_memory else MUTED)
-        self.forget_button.set_text(tr("forget"))
-        # Wissen kan ook als het geheugen uit staat, zolang er iets bewaard is
-        if games:
-            self.forget_button.pack(side="left")
+        if not self.memory_is_on():
+            text = tr("memory_off")
+        elif games == 0:
+            text = tr("memory_none")
         else:
-            self.forget_button.pack_forget()
+            text = tr("memory_one" if games == 1 else "memory_other", n=games)
+        self.memory_label.config(text=text)
 
-    def _toggle_memory(self):
-        self.use_memory = not self.use_memory
-        self._show_memory()
-
-    def _forget(self):
-        self.profile.forget()
-        self._show_memory()
+    def _toggle_talk(self):
+        self.talks = not self.talks
+        self.relabel()
 
     def start(self):
         # Ververs de scores en start de zweefanimatie

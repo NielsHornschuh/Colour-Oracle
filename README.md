@@ -66,15 +66,33 @@ Het eindscherm toont het verloop van de nauwkeurigheid en je opvallendste
 gewoontes, vergeleken met toeval. Een ster betekent dat het verschil duidelijk
 groter is dan je bij willekeurig kiezen verwacht.
 
-### Scores en geheugen
+### Pratende AI
 
-Per spelvorm bewaart het spel je record en winreeks. Met **AI onthoudt jou** op
-het beginscherm leert de AI ook van je vorige spellen (maximaal
-`MEMORY_GAMES`). Dit staat standaard uit, en alleen spellen die je met het
-geheugen aan speelt worden bewaard. **Vergeet mij** wist dat geheugen.
+Met **Pratende AI** op het beginscherm zegt de AI om de paar rondes iets in een
+tekstballon. Soms is dat een plagerij, vaker een verstopte hint naar een kleur:
+"Wat een heldere lucht vandaag" zinspeelt op blauw. Het eindscherm onthult hoe
+vaak ze dat deed en hoe vaak jij die kleur koos. Zonder invloed is dat ongeveer
+1 op de 4 keer.
 
-Alles staat lokaal in `.colour_oracle.json` in je gebruikersmap. Verwijder dat
-bestand om ook de scores te wissen.
+Het blijft eerlijk: de AI legt haar gok vast voordat ze praat, en de hintkleur is
+willekeurig. De hint zegt dus niets over haar gok. Spellen met een pratende AI
+hebben een eigen record. De teksten staan bij `SAY` in `colour_oracle/i18n.py`.
+
+### Winreeks, geheugen en een nieuwe speler
+
+Win je `REWARD_STREAK` keer op rij (standaard 3), dan meldt het scherm dat je een
+beloning verdient. Alle spelvormen tellen mee. Loop je weg uit een lopend spel,
+dan stopt je reeks.
+
+De AI leert ook van je vorige spellen (maximaal `MEMORY_GAMES`). Hoe langer je
+speelt, hoe beter ze je kent.
+
+**Nieuwe speler** in het dev screen (**Ctrl+Shift+D**) wist de winreeks en het
+geheugen van de AI en gaat terug naar het beginscherm. Records blijven staan.
+Gebruik deze knop op een showcase steeds als iemand anders gaat spelen.
+
+Alles staat lokaal in `.colour_oracle.json` in je gebruikersmap, zonder namen.
+Verwijder dat bestand om ook de records te wissen.
 
 ## Projectstructuur
 
@@ -91,6 +109,7 @@ colour_oracle/
 │   ├── ensemble.py           # combinatie en gewichten van strategieën
 │   ├── helpers.py            # gedeelde AI-hulpfuncties
 │   ├── insights.py           # patronen van de speler, voor het eindscherm
+│   ├── talker.py             # wanneer de AI praat, en waarover
 │   └── strategies/           # afzonderlijke voorspellers, met base.py als basis
 └── ui/                       # Tkinter-schermen, tegels en panelen
 tests/                        # automatische tests
@@ -145,7 +164,9 @@ opnieuw.
 | `MODES` | Spelvormen: aantal rondes en de drempel waar de AI strikt onder moet blijven |
 | `DEFAULT_MODE` | Spelvorm die bij het opstarten gekozen is |
 | `SEED` | Vast getal voor herhaalbare spellen, `None` voor willekeurig |
-| `MEMORY_GAMES` | Aantal spellen dat de AI onthoudt als het geheugen aanstaat |
+| `MEMORY_GAMES` | Aantal spellen dat de AI van een speler onthoudt |
+| `REWARD_STREAK` | Aantal keer op rij winnen voor een beloning, 0 zet dit uit |
+| `AI_TALKS` | Beginstand van **Pratende AI**: `True` of `False` |
 | `ETA` | Leersnelheid van de multiplicative weights update |
 | `FLOOR` | Minimumgewicht voor elke actieve strategie |
 | `ACTIVE_STRATEGIES` | Strategieën die aan het ensemble deelnemen |
@@ -172,6 +193,9 @@ Met de schakelaar **Show AI prediction before pick**, kun je de voorspelling
 vooraf zichtbaar maken. Dit is bedoeld voor demonstraties: het dev screen
 verandert de werking van de AI niet, maar zo'n spel krijgt het label **DEMO** en
 telt niet mee voor je scores.
+
+De schakelaar **AI onthoudt eerdere spellen** zet het geheugen uit of aan. Dat
+geldt vanaf het volgende spel, omdat de AI haar geheugen bij de start laadt.
 
 ## Problemen oplossen
 

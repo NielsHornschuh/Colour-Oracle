@@ -8,13 +8,15 @@ from colour_oracle.constants import COLOURS, N, NAMES
 from colour_oracle.engine.ensemble import Ensemble
 from colour_oracle.engine.helpers import random_order
 from colour_oracle.engine.insights import Round
-from colour_oracle.i18n import colour_name, set_language, tr
-from colour_oracle.modes import get_mode
+from colour_oracle.engine.talker import Talker
+from colour_oracle.i18n import SAY, colour_name, get_language, say, set_language, tr
+from colour_oracle.modes import get_mode, score_key
 from colour_oracle.profile import Profile
 from colour_oracle.ui.dev_panel import DevPanel
 from colour_oracle.ui.game_over import GameOverScreen
 from colour_oracle.ui.home_screen import HomeScreen
 from colour_oracle.ui.scaling import enable_dpi_awareness, px, setup
+from colour_oracle.ui.speech_bubble import SpeechBubble
 from colour_oracle.ui.theme import ACCENT, BAD, BG, FG, FONT, GOLD, GOOD, MUTED, PANEL, PANEL2
 from colour_oracle.ui.tile_board import TileBoard
 from colour_oracle.ui.widgets import ConfirmButton, FlatButton, LanguageSwitch
@@ -46,16 +48,24 @@ class App(tk.Tk):
         self.log = []               # gespeelde rondes van dit spel, zie Round
         self.demo = False           # was de voorspelling zichtbaar voor een keuze
         self.recorded = False       # is de uitslag van dit spel al verwerkt
+        self.remembers = True       # leert de AI in dit spel van eerdere spellen
+        self.talker = None          # bepaalt wat de AI zegt, None = de AI zwijgt
+        self.remark = None          # opmerking van de AI in de huidige ronde
         self.jobs = []              # geplande after-taken, zodat ze te annuleren zijn
         self.growth = 0             # hoeveel breder het venster werd door het dev screen
 
         # Links het spelvlak met steeds één scherm, rechts eventueel het dev screen
         self.stage = tk.Frame(self, bg=BG)
         self.stage.pack(side="left", fill="both", expand=True)
-        self.dev_panel = DevPanel(self, self.brain, self._on_prediction_toggle)
+        self.dev_panel = DevPanel(
+            self, self.brain, self._on_prediction_toggle, self._on_memory_toggle, self.new_player
+        )
         self.game = tk.Frame(self.stage, bg=BG)
         self._build_game()
-        self.home = HomeScreen(self.stage, self.profile, self.start_game, self.set_language)
+        self.home = HomeScreen(
+            self.stage, self.profile, self.start_game, self.set_language,
+            memory_is_on=lambda: self.dev_panel.use_memory,
+        )
         self.game_over = GameOverScreen(
             self.stage, on_play_again=self.new_game, on_menu=self.show_home
         )
@@ -106,9 +116,13 @@ class App(tk.Tk):
         # ze nooit wegdrukt. Opnieuw en Menu vragen om bevestiging zodra er gespeeld is.
         buttons = tk.Frame(body, bg=BG)
         buttons.pack(side="bottom", pady=(px(6), 0))
-        self.restart_button = ConfirmButton(buttons, self.new_game, lambda: self.rounds > 0)
+        self.restart_button = ConfirmButton(
+            buttons, self.new_game, lambda: self.rounds > 0, self._leave_question
+        )
         self.restart_button.pack(side="left", padx=px(2))
-        self.menu_button = ConfirmButton(buttons, self.show_home, lambda: self.rounds > 0)
+        self.menu_button = ConfirmButton(
+            buttons, self.show_home, lambda: self.rounds > 0, self._leave_question
+        )
         self.menu_button.pack(side="left", padx=px(2))
         # Verschijnt pas als de nederlaag vaststaat, zie _refresh
         self.result_button = FlatButton(buttons, self._game_over, bg=ACCENT, fg="#ffffff")
@@ -151,6 +165,9 @@ class App(tk.Tk):
         )
         self.card_text.pack(pady=(0, px(8)))
 
+        # De AI praat vanuit haar eigen kaart, naast het kleurvlak
+        self.bubble = SpeechBubble(card)
+
         self.board = TileBoard(body, self.pick_colour)
         self.board.pack(pady=(px(4), 0))
         self.hint_label = tk.Label(body, text="", bg=BG, fg=MUTED, font=(FONT, 10))
@@ -189,6 +206,8 @@ class App(tk.Tk):
         self.home.relabel()
         # Teksten die van de spelstand afhangen
         self._show_card()
+        if self.bubble.job is not None and self.remark:
+            self.bubble.say(say(self.remark))
         self._refresh()
 
     # ----- dev screen -----------------------------------------------------
@@ -221,6 +240,9 @@ class App(tk.Tk):
         # Tijdens het wachten op een keuze werkt de kaart direct bij
         self._show_card()
 
+    def _on_memory_toggle(self):
+        self.home.show_memory()
+
     # ----- spelverloop ----------------------------------------------------
     def _after(self, ms, fn):
         # Plan een taak en onthoud die, zodat een nieuw spel hem kan annuleren
@@ -238,7 +260,8 @@ class App(tk.Tk):
         self.home.stop()
         self.restart_button.disarm()
         self.menu_button.disarm()
-        self.home.forget_button.disarm()
+        self.dev_panel.new_player_button.disarm()
+        self.bubble.hide()
         super().destroy()
 
     def _restart_key(self, event=None):
@@ -249,10 +272,20 @@ class App(tk.Tk):
             self.start_game()
 
     def _leave_game(self):
-        # Weglopen van een spel dat al verloren is, redt de winreeks niet
+        # Weglopen redt de winreeks niet: anders kan een speler een spel dat slecht
+        # gaat steeds opnieuw beginnen. Staat het verlies al vast, dan telt het gewoon mee.
         self._cancel_jobs()
+        self.bubble.hide()
         if self.lost:
             self._record_result()
+        elif self._streak_at_risk():
+            self.profile.break_streak()
+
+    def _streak_at_risk(self):
+        return self.rounds > 0 and self.profile.streak > 0 and not (self.recorded or self.demo)
+
+    def _leave_question(self):
+        return tr("confirm_streak" if self._streak_at_risk() else "confirm")
 
     def _record_result(self):
         # Verwerk de uitslag één keer. Een demo telt niet mee. Geeft True bij een nieuw record.
@@ -261,7 +294,7 @@ class App(tk.Tk):
         self.recorded = True
         finished = self.rounds >= self.mode.rounds
         return self.profile.record(
-            self.mode.key, won=not self.lost,
+            score_key(self.mode, self.talker is not None), won=not self.lost,
             accuracy=self.hits / self.rounds if finished else None,
         )
 
@@ -273,6 +306,12 @@ class App(tk.Tk):
         self._show(self.home)
         self.home.start()
 
+    def new_player(self):
+        # Vanuit het dev screen, op elk moment: de volgende speler begint schoon op het
+        # beginscherm. Een lopend spel vervalt.
+        self.profile.new_player()
+        self.show_home()
+
     def start_game(self):
         self.home.stop()
         self.mode = self.home.mode
@@ -283,11 +322,16 @@ class App(tk.Tk):
         self.log = []
         self.demo = False
         self.recorded = False
+        self.remembers = self.dev_panel.use_memory
         self.brain.reset(
             threshold=self.mode.threshold,
-            memory=self.profile.memory if self.home.use_memory else (),
+            memory=self.profile.memory if self.remembers else (),
         )
         self.rng = random.Random(SEED)
+        # Een eigen loting, zodat praten de tegelvolgorde niet verandert
+        voice = random.Random(self.rng.random())
+        self.talker = Talker(SAY[get_language()], voice) if self.home.talks else None
+        self.remark = None
         self.order = random_order(rng=self.rng)
         self.board.clear_highlight()
         self.board.set_order(self.order, animate=False)
@@ -308,7 +352,9 @@ class App(tk.Tk):
         self.phase = "reveal"
         self.board.set_locked(True)
         # De gok stond al vast voor deze keuze, pas bij resolve() leert de AI ervan
-        played = Round(tuple(self.order), pos, self.brain.final)
+        played = Round(
+            tuple(self.order), pos, self.brain.final, self.remark.hint if self.remark else None
+        )
         self.brain.resolve(pos)
         self.log.append(played)
         self.board.highlight(played.colour, played.guess)
@@ -326,6 +372,10 @@ class App(tk.Tk):
         # De nieuwe gok wordt vastgelegd terwijl de tegels nog schuiven
         self.brain.begin_round(self.order)
         self._show_card()
+        # Pas nu mag de AI praten: haar gok staat al vast
+        self.remark = self.talker.next_remark(self.log) if self.talker else None
+        if self.remark:
+            self.bubble.say(say(self.remark))
         self.board.set_order(self.order, animate=True, on_done=self._ready)
 
     def _ready(self):
@@ -337,12 +387,15 @@ class App(tk.Tk):
     def _game_over(self):
         # Na de laatste ronde, of eerder als de speler een zekere nederlaag afbreekt
         self._cancel_jobs()
+        self.bubble.hide()
         self.phase = "over"
         self.board.set_locked(True)
         new_best = self._record_result()
-        if self.home.use_memory and not self.demo:
+        if self.remembers and not self.demo:
             self.profile.remember(self.mode.threshold, self.log)
-        self.game_over.show(self.mode, self.log, self.brain, self.demo, new_best)
+        self.game_over.show(
+            self.mode, self.log, self.brain, self.profile, self.demo, new_best
+        )
         self._show(self.game_over)
 
     # ----- weergave -------------------------------------------------------
