@@ -7,6 +7,7 @@ import tempfile
 import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from colour_oracle import config
 from colour_oracle.constants import NAMES
@@ -14,7 +15,7 @@ from colour_oracle.engine.insights import Round, accuracy_history, analyse, hint
 from colour_oracle.engine.talker import Talker
 from colour_oracle.i18n import SAY, TEXT
 from colour_oracle.modes import Mode, get_mode, score_key
-from colour_oracle.profile import Profile
+from colour_oracle.profile import Profile, profile_path
 from colour_oracle.validation import find_problems
 
 
@@ -161,6 +162,13 @@ class ProfileTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "profile.json"
+
+    def test_executable_saves_next_to_itself(self):
+        folder = self.path.parent
+        with mock.patch("sys.frozen", True, create=True), \
+                mock.patch("sys.executable", str(folder / "Colour Oracle.exe")):
+            self.assertEqual(profile_path(), folder / "colour_oracle.json")
+        self.assertEqual(profile_path().parent, Path.home())
 
     def test_scores_survive_a_restart(self):
         profile = Profile(self.path)

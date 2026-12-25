@@ -95,8 +95,13 @@ speelt, hoe beter ze je kent.
 geheugen van de AI en gaat terug naar het beginscherm. Records blijven staan.
 Gebruik deze knop op een showcase steeds als iemand anders gaat spelen.
 
-Alles staat lokaal in `.colour_oracle.json` in je gebruikersmap, zonder namen.
-Verwijder dat bestand om ook de records te wissen.
+Alles wordt lokaal bewaard, zonder namen. Verwijder het bestand om ook de records
+te wissen.
+
+| Je start het spel met | De voortgang staat in |
+| --- | --- |
+| `Colour Oracle.exe` | `colour_oracle.json`, in dezelfde map als de `.exe` |
+| `python main.py` | `.colour_oracle.json`, in je gebruikersmap |
 
 ## Projectstructuur
 
@@ -134,7 +139,8 @@ python -m venv venv
 .\venv\Scripts\python -m PyInstaller --onefile --windowed --name "Colour Oracle" --icon colour_oracle/ui/assets/icon.ico --add-data "colour_oracle/ui/assets;colour_oracle/ui/assets" main.py
 ```
 
-Het spel staat daarna in `dist`. De instellingen uit `config.py` zitten in het
+Het spel staat daarna in `dist`. Zet de `.exe` in een map waar je mag schrijven,
+dus niet in `Program Files`: het spel bewaart de voortgang ernaast. De instellingen uit `config.py` zitten in het
 bestand vast, dus bouw het opnieuw na een wijziging.
 
 ## Tests

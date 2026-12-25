@@ -2,12 +2,19 @@
 
 import json
 import os
+import sys
 from pathlib import Path
 
 from colour_oracle.config import MEMORY_GAMES
 from colour_oracle.constants import N
 
-PROFILE_PATH = Path.home() / ".colour_oracle.json"
+
+def profile_path():
+    """Waar de voortgang staat: naast de .exe, of in de gebruikersmap bij python main.py."""
+    if getattr(sys, "frozen", False):   # PyInstaller zet dit in een uitvoerbaar bestand
+        return Path(sys.executable).parent / "colour_oracle.json"
+    return Path.home() / ".colour_oracle.json"
+
 
 EMPTY_SCORE = {"games": 0, "wins": 0, "best": None}
 
@@ -55,8 +62,8 @@ class Profile:
     scores alleen voor deze sessie.
     """
 
-    def __init__(self, path=PROFILE_PATH):
-        self.path = Path(path)
+    def __init__(self, path=None):
+        self.path = Path(path) if path is not None else profile_path()
         self.scores = {}    # spelvorm -> score, zie EMPTY_SCORE
         # Van de huidige speler:
         self.beaten = []    # sleutels van de gewonnen spelvormen, elk één keer
