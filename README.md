@@ -78,16 +78,15 @@ Het blijft eerlijk: de AI legt haar gok vast voordat ze praat, en de hintkleur i
 willekeurig. De hint zegt dus niets over haar gok. Spellen met een pratende AI
 hebben een eigen record. De teksten staan bij `SAY` in `colour_oracle/i18n.py`.
 
-### Winreeks, geheugen en een nieuwe speler
+### Beloning, geheugen en een nieuwe speler
 
-Win je `REWARD_STREAK` keer op rij (standaard 3), dan meldt het scherm dat je een
-beloning verdient. Alle spelvormen tellen mee. Loop je weg uit een lopend spel,
-dan stopt je reeks.
+Win je `REWARD_WINS` spellen (standaard 3), dan meldt het scherm dat je een
+beloning verdient. Alle spelvormen tellen mee en verliezen kost je niets.
 
 De AI leert ook van je vorige spellen (maximaal `MEMORY_GAMES`). Hoe langer je
 speelt, hoe beter ze je kent.
 
-**Nieuwe speler** in het dev screen (**Ctrl+Shift+D**) wist de winreeks en het
+**Nieuwe speler** in het dev screen (**Ctrl+Shift+D**) wist de gewonnen spellen en het
 geheugen van de AI en gaat terug naar het beginscherm. Records blijven staan.
 Gebruik deze knop op een showcase steeds als iemand anders gaat spelen.
 
@@ -165,7 +164,7 @@ opnieuw.
 | `DEFAULT_MODE` | Spelvorm die bij het opstarten gekozen is |
 | `SEED` | Vast getal voor herhaalbare spellen, `None` voor willekeurig |
 | `MEMORY_GAMES` | Aantal spellen dat de AI van een speler onthoudt |
-| `REWARD_STREAK` | Aantal keer op rij winnen voor een beloning, 0 zet dit uit |
+| `REWARD_WINS` | Aantal gewonnen spellen voor een beloning, 0 zet dit uit |
 | `AI_TALKS` | Beginstand van **Pratende AI**: `True` of `False` |
 | `ETA` | Leersnelheid van de multiplicative weights update |
 | `FLOOR` | Minimumgewicht voor elke actieve strategie |

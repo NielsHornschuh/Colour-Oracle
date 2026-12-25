@@ -17,14 +17,13 @@ class DevPanel(tk.Frame):
       - de voorspelling tonen voor de keuze; zo'n spel telt als demo;
       - het geheugen van de AI. Dat laadt aan het begin van een spel, dus een
         wijziging geldt vanaf het volgende spel.
-    De knop Nieuwe speler wist de winreeks en dat geheugen voor de volgende bezoeker.
+    De knop Nieuwe speler wist de winst en dat geheugen voor de volgende bezoeker.
     """
 
-    def __init__(self, master, brain, on_prediction_toggle, on_memory_toggle, on_new_player):
+    def __init__(self, master, brain, on_prediction_toggle, on_new_player):
         super().__init__(master, bg=PANEL, padx=px(16), pady=px(10))
         self.brain = brain
         self.on_prediction_toggle = on_prediction_toggle
-        self.on_memory_toggle = on_memory_toggle
         self.is_open = False          # staat het paneel open
         self.show_prediction = False  # schakelaar: AI-voorspelling tonen voor de keuze
         self.use_memory = True        # schakelaar: leert de AI van eerdere spellen
@@ -96,7 +95,6 @@ class DevPanel(tk.Frame):
     def _toggle_memory(self):
         self.use_memory = not self.use_memory
         self._paint_toggles()
-        self.on_memory_toggle()
 
     def relabel(self):
         # Zet alle teksten in de huidige taal

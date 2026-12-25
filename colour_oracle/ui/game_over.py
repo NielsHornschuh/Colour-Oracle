@@ -7,7 +7,7 @@ from colour_oracle.i18n import colour_name, tr
 from colour_oracle.ui.accuracy_chart import AccuracyChart
 from colour_oracle.ui.scaling import px
 from colour_oracle.ui.theme import ACCENT, ACCENT_HOVER, BAD, BG, FG, FONT, GOLD, GOOD, MUTED, PANEL
-from colour_oracle.ui.widgets import FlatButton, StreakLabel
+from colour_oracle.ui.widgets import FlatButton, RewardLabel
 
 
 class GameOverScreen(tk.Frame):
@@ -25,8 +25,8 @@ class GameOverScreen(tk.Frame):
         self.message.pack(padx=px(40))
         self.stats = self._line(card, size=12)
         self.stats.pack(pady=(px(8), 0))
-        self.streak = StreakLabel(card, bg=PANEL, font=(FONT, 12, "bold"))
-        self.streak.pack(pady=(px(4), 0))
+        self.reward = RewardLabel(card, bg=PANEL, font=(FONT, 12, "bold"))
+        self.reward.pack(pady=(px(4), 0))
         self.best = self._line(card, fg=GOLD, size=11)
 
         self.chart = AccuracyChart(card)
@@ -82,9 +82,9 @@ class GameOverScreen(tk.Frame):
             "final_stats", pct=hits / len(rounds) * 100, hits=hits,
             word=tr("word_one" if hits == 1 else "word_other"), rounds=len(rounds),
         ))
-        self.streak.show(profile)
+        self.reward.show(profile)
         self.best.config(text=tr("new_best"))
-        self._toggle_line(self.best, new_best, after=self.streak)
+        self._toggle_line(self.best, new_best, after=self.reward)
         self.chart.show(accuracy_history(rounds), mode.threshold)
 
         title = tr("insights_clear" if clear else "insights_unclear") if insights else ""

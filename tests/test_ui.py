@@ -62,13 +62,13 @@ class AppTest(unittest.TestCase):
         score = self.profile.score("quick")
         self.assertEqual((score["games"], score["wins"], score["best"]), (1, 0, None))
 
-    def test_leaving_a_lost_game_breaks_the_streak(self):
+    def test_leaving_a_lost_game_still_counts(self):
         self.profile.record("quick", True, 0.2)
         self.start()
         for _ in range(9):
             self.play_round(hit=True)
         self.app.new_game()
-        self.assertEqual(self.profile.streak, 0)
+        self.assertEqual(self.profile.wins, 1)
         self.app.show_home()   # het nieuwe, nog lege spel telt niet mee
         self.assertEqual(self.profile.score("quick")["games"], 2)
 
@@ -90,31 +90,21 @@ class AppTest(unittest.TestCase):
         while self.app.phase != "over":
             self.play_round(hit)
 
-    def test_walking_away_breaks_the_streak(self):
-        self.finish()
-        self.assertEqual(self.profile.streak, 1)
-        self.app.new_game()
-        self.app.show_home()          # nog niets gespeeld: de reeks blijft
-        self.assertEqual(self.profile.streak, 1)
-        self.start()
-        self.play_round(hit=False)
-        self.app.show_home()
-        self.assertEqual(self.profile.streak, 0)
-        self.assertEqual(self.profile.score("quick")["games"], 1)
-
     def test_reward_after_three_wins_and_reset_for_the_next_player(self):
-        for _ in range(3):
-            self.finish()
-        self.assertEqual(self.profile.streak, 3)
-        self.assertIn("★★★", self.app.game_over.streak.cget("text"))
-        self.assertEqual(len(self.profile.memory), 3)
+        for hit in (False, True, False):   # winst, verlies, winst
+            self.finish(hit)
+        self.assertIn("★★☆", self.app.game_over.reward.cget("text"))
+        self.finish()
+        self.assertEqual(self.profile.wins, 3)
+        self.assertIn("★★★", self.app.game_over.reward.cget("text"))
+        self.assertEqual(len(self.profile.memory), 4)
         button = self.app.dev_panel.new_player_button
         button._invoke()
-        self.assertEqual(self.profile.streak, 3)   # eerst bevestigen
+        self.assertEqual(self.profile.wins, 3)   # eerst bevestigen
         button._invoke()
-        self.assertEqual((self.profile.streak, self.profile.memory), (0, []))
+        self.assertEqual((self.profile.wins, self.profile.memory), (0, []))
         self.assertEqual(self.app.phase, "home")
-        self.assertIn("☆☆☆", self.app.home.streak_label.cget("text"))
+        self.assertIn("☆☆☆", self.app.home.reward_label.cget("text"))
         self.assertEqual(self.profile.score("quick")["wins"], 3)
 
     def test_new_player_during_a_game(self):
@@ -123,7 +113,7 @@ class AppTest(unittest.TestCase):
         self.play_round(hit=False)
         self.app.new_player()
         self.assertEqual(self.app.phase, "home")
-        self.assertEqual((self.profile.streak, self.profile.memory), (0, []))
+        self.assertEqual((self.profile.wins, self.profile.memory), (0, []))
         self.assertEqual(self.profile.score("quick")["games"], 1)
 
     def test_memory_switch_applies_from_the_next_game(self):

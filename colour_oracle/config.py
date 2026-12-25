@@ -18,7 +18,7 @@ DEFAULT_MODE = "normal"  # spelvorm die bij het opstarten gekozen is
 REVEAL_MS = 750          # hoe lang de gok van de AI zichtbaar blijft na een keuze
 SHUFFLE_MS = 250         # duur van de schudanimatie
 CREATOR_NAME = "Niels"   # naam op het beginscherm, voor vragen en uitleg
-REWARD_STREAK = 3        # zoveel keer op rij winnen levert een beloning op, 0 = geen beloning
+REWARD_WINS = 3          # zoveel gewonnen spellen leveren een beloning op, 0 = geen beloning
 AI_TALKS = False         # praat de AI tijdens het spel? Dit is de beginstand op het beginscherm
 SEED = None              # vast getal = elk spel dezelfde tegels en AI-loting, None = willekeurig
 

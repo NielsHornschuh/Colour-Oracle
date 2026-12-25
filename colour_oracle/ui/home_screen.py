@@ -13,17 +13,16 @@ from colour_oracle.modes import get_mode, score_key
 from colour_oracle.ui.drawing import rounded_points
 from colour_oracle.ui.scaling import px
 from colour_oracle.ui.theme import ACCENT, ACCENT_HOVER, BG, FG, FONT, GOLD, GOOD, MUTED, PANEL, PANEL2
-from colour_oracle.ui.widgets import FlatButton, LanguageSwitch, StreakLabel
+from colour_oracle.ui.widgets import FlatButton, LanguageSwitch, RewardLabel
 
 
 class HomeScreen(tk.Frame):
     """Beginscherm. De gekozen spelvorm en of de AI praat worden hier bewaard."""
 
-    def __init__(self, master, profile, on_start, on_language, memory_is_on):
+    def __init__(self, master, profile, on_start, on_language):
         super().__init__(master, bg=BG)
         self.profile = profile
         self.mode = get_mode()
-        self.memory_is_on = memory_is_on
         self.talks = AI_TALKS     # praat de AI tijdens het spel
         self.job = None           # lopende animatiestap
         self.tick = 0
@@ -85,8 +84,8 @@ class HomeScreen(tk.Frame):
             self.mode_buttons[key] = button
         self.talk_button = FlatButton(card, self._toggle_talk)
         self.talk_button.pack(pady=(0, px(4)))
-        self.streak_label = StreakLabel(card, bg=BG, font=(FONT, 12, "bold"))
-        self.streak_label.pack()
+        self.reward_label = RewardLabel(card, bg=BG, font=(FONT, 12, "bold"))
+        self.reward_label.pack()
         self.score_label = tk.Label(card, text="", bg=BG, fg=MUTED, font=(FONT, 10))
         self.score_label.pack()
 
@@ -97,10 +96,6 @@ class HomeScreen(tk.Frame):
         self.button.pack(pady=(px(8), px(2)))
         self.enter_hint = tk.Label(card, text="", bg=BG, fg=MUTED, font=(FONT, 10))
         self.enter_hint.pack()
-
-        # Wat de AI van deze speler weet
-        self.memory_label = tk.Label(card, text="", bg=BG, fg=MUTED, font=(FONT, 10))
-        self.memory_label.pack(pady=(px(8), 0))
 
         # Verwijzing onderaan het scherm
         self.footer = tk.Label(self, text="", bg=BG, fg=MUTED, font=(FONT, 11))
@@ -129,9 +124,8 @@ class HomeScreen(tk.Frame):
             button.set_colours(ACCENT if active else PANEL2, "#ffffff" if active else MUTED)
         self.talk_button.config(text=tr("talk", state=tr("on" if self.talks else "off")))
         self.talk_button.set_colours(PANEL2, GOOD if self.talks else MUTED)
-        self.streak_label.show(self.profile)
+        self.reward_label.show(self.profile)
         self._show_score()
-        self.show_memory()
 
     def _choose_mode(self, key):
         self.mode = get_mode(key)
@@ -144,17 +138,6 @@ class HomeScreen(tk.Frame):
             return
         best = "--" if score["best"] is None else f"{score['best'] * 100:.1f}%"
         self.score_label.config(text=tr("score", best=best, wins=score["wins"], games=score["games"]))
-
-    def show_memory(self):
-        """Werk de regel over het geheugen bij, ook na een wissel in het dev screen."""
-        games = len(self.profile.memory)
-        if not self.memory_is_on():
-            text = tr("memory_off")
-        elif games == 0:
-            text = tr("memory_none")
-        else:
-            text = tr("memory_one" if games == 1 else "memory_other", n=games)
-        self.memory_label.config(text=text)
 
     def _toggle_talk(self):
         self.talks = not self.talks

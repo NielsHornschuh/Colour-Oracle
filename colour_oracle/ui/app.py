@@ -58,14 +58,11 @@ class App(tk.Tk):
         self.stage = tk.Frame(self, bg=BG)
         self.stage.pack(side="left", fill="both", expand=True)
         self.dev_panel = DevPanel(
-            self, self.brain, self._on_prediction_toggle, self._on_memory_toggle, self.new_player
+            self, self.brain, self._on_prediction_toggle, self.new_player
         )
         self.game = tk.Frame(self.stage, bg=BG)
         self._build_game()
-        self.home = HomeScreen(
-            self.stage, self.profile, self.start_game, self.set_language,
-            memory_is_on=lambda: self.dev_panel.use_memory,
-        )
+        self.home = HomeScreen(self.stage, self.profile, self.start_game, self.set_language)
         self.game_over = GameOverScreen(
             self.stage, on_play_again=self.new_game, on_menu=self.show_home
         )
@@ -116,13 +113,9 @@ class App(tk.Tk):
         # ze nooit wegdrukt. Opnieuw en Menu vragen om bevestiging zodra er gespeeld is.
         buttons = tk.Frame(body, bg=BG)
         buttons.pack(side="bottom", pady=(px(6), 0))
-        self.restart_button = ConfirmButton(
-            buttons, self.new_game, lambda: self.rounds > 0, self._leave_question
-        )
+        self.restart_button = ConfirmButton(buttons, self.new_game, lambda: self.rounds > 0)
         self.restart_button.pack(side="left", padx=px(2))
-        self.menu_button = ConfirmButton(
-            buttons, self.show_home, lambda: self.rounds > 0, self._leave_question
-        )
+        self.menu_button = ConfirmButton(buttons, self.show_home, lambda: self.rounds > 0)
         self.menu_button.pack(side="left", padx=px(2))
         # Verschijnt pas als de nederlaag vaststaat, zie _refresh
         self.result_button = FlatButton(buttons, self._game_over, bg=ACCENT, fg="#ffffff")
@@ -240,9 +233,6 @@ class App(tk.Tk):
         # Tijdens het wachten op een keuze werkt de kaart direct bij
         self._show_card()
 
-    def _on_memory_toggle(self):
-        self.home.show_memory()
-
     # ----- spelverloop ----------------------------------------------------
     def _after(self, ms, fn):
         # Plan een taak en onthoud die, zodat een nieuw spel hem kan annuleren
@@ -272,20 +262,11 @@ class App(tk.Tk):
             self.start_game()
 
     def _leave_game(self):
-        # Weglopen redt de winreeks niet: anders kan een speler een spel dat slecht
-        # gaat steeds opnieuw beginnen. Staat het verlies al vast, dan telt het gewoon mee.
+        # Een spel dat al verloren is, telt ook mee als de speler wegloopt
         self._cancel_jobs()
         self.bubble.hide()
         if self.lost:
             self._record_result()
-        elif self._streak_at_risk():
-            self.profile.break_streak()
-
-    def _streak_at_risk(self):
-        return self.rounds > 0 and self.profile.streak > 0 and not (self.recorded or self.demo)
-
-    def _leave_question(self):
-        return tr("confirm_streak" if self._streak_at_risk() else "confirm")
 
     def _record_result(self):
         # Verwerk de uitslag één keer. Een demo telt niet mee. Geeft True bij een nieuw record.

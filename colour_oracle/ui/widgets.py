@@ -2,7 +2,7 @@
 
 import tkinter as tk
 
-from colour_oracle.config import CREATOR_NAME, REWARD_STREAK
+from colour_oracle.config import CREATOR_NAME, REWARD_WINS
 from colour_oracle.i18n import get_language, tr
 from colour_oracle.ui.scaling import px
 from colour_oracle.ui.theme import ACCENT, BG, FG, FONT, GOLD, MUTED, PANEL2
@@ -73,20 +73,19 @@ class ConfirmButton(FlatButton):
         return "break"
 
 
-class StreakLabel(tk.Label):
-    """De winreeks van de huidige speler, met een ster per behaalde winst."""
+class RewardLabel(tk.Label):
+    """Hoe ver de huidige speler is met de beloning, met een ster per gewonnen spel."""
 
     def show(self, profile):
-        n, goal = profile.streak, REWARD_STREAK
-        if not goal:
-            self.config(text=tr("streak_plain", n=n, best=profile.best_streak), fg=MUTED)
-            return
+        n, goal = profile.wins, REWARD_WINS
         stars = "★" * min(n, goal) + "☆" * max(0, goal - n)
-        if n >= goal:
-            text = tr("streak_reward", stars=stars, n=n, name=CREATOR_NAME)
+        if not goal:
+            text = tr("reward_off", n=n)
+        elif n >= goal:
+            text = tr("reward_reached", stars=stars, name=CREATOR_NAME)
         else:
-            text = tr("streak_goal", stars=stars, left=goal - n)
-        self.config(text=text, fg=GOLD if n else MUTED)
+            text = tr("reward_goal", stars=stars, left=goal - n)
+        self.config(text=text, fg=GOLD if goal and n else MUTED)
 
 
 class LanguageSwitch(tk.Frame):

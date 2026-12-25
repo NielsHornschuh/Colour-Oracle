@@ -52,7 +52,7 @@ class ValidationTest(unittest.TestCase):
             {"MODES": {"normal": (100, 27)}},
             {"DEFAULT_MODE": "typo"},
             {"REVEAL_MS": -1},
-            {"REWARD_STREAK": -1},
+            {"REWARD_WINS": -1},
             {"AI_TALKS": "ja"},
             {"SEED": "abc"},
             {"DEFAULT_LANGUAGE": "de"},
@@ -159,22 +159,21 @@ class ProfileTest(unittest.TestCase):
         self.assertFalse(profile.record("normal", False))        # niet uitgespeeld
         loaded = Profile(self.path)
         self.assertEqual(loaded.score("normal"), {"games": 3, "wins": 2, "best": 0.22})
-        self.assertEqual((loaded.streak, loaded.best_streak), (0, 2))
+        self.assertEqual(loaded.wins, 2)   # verliezen kost niets
 
-    def test_streak_counts_across_modes(self):
+    def test_wins_count_across_modes(self):
         profile = Profile(self.path)
         for mode in ("quick", "normal", "quick_talk"):
             profile.record(mode, True, 0.2)
-        self.assertEqual(Profile(self.path).streak, 3)
+        self.assertEqual(Profile(self.path).wins, 3)
 
     def test_profile_of_the_previous_version_still_loads(self):
         old = {"games": 1, "wins": 1, "streak": 1, "best_streak": 1, "best": 0.2}
         self.path.write_text(json.dumps({"scores": {"quick": old}, "memory": []}), encoding="utf-8")
         profile = Profile(self.path)
         self.assertEqual(profile.score("quick"), {"games": 1, "wins": 1, "best": 0.2})
-        self.assertEqual(profile.best_streak, 1)
 
-    def test_new_player_wipes_memory_and_streak_but_not_records(self):
+    def test_new_player_wipes_memory_and_wins_but_not_records(self):
         profile = Profile(self.path)
         profile.record("quick", True, 0.2)
         for i in range(config.MEMORY_GAMES + 3):
@@ -182,10 +181,10 @@ class ProfileTest(unittest.TestCase):
         loaded = Profile(self.path)
         self.assertEqual(len(loaded.memory), config.MEMORY_GAMES)
         self.assertEqual(loaded.memory, profile.memory)
-        self.assertEqual(loaded.streak, 1)
+        self.assertEqual(loaded.wins, 1)
         loaded.new_player()
         fresh = Profile(self.path)
-        self.assertEqual((fresh.memory, fresh.streak, fresh.best_streak), ([], 0, 1))
+        self.assertEqual((fresh.memory, fresh.wins), ([], 0))
         self.assertEqual(fresh.score("quick")["best"], 0.2)
 
     def test_broken_file_is_set_aside(self):

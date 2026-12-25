@@ -47,8 +47,8 @@ def _valid_game(game):
 class Profile:
     """De scores van deze computer en de gegevens van de huidige speler.
 
-    Records en aantallen blijven staan. De winreeks en de spellen die de AI
-    onthoudt horen bij één speler: new_player() wist die voor de volgende.
+    Records en aantallen blijven staan. De winstpunten voor de beloning en de
+    spellen die de AI onthoudt horen bij één speler: new_player() wist die.
 
     Het spel moet altijd blijven werken: ontbreekt het bestand of is het
     beschadigd, dan begint het profiel leeg. Lukt opslaan niet, dan gelden de
@@ -58,9 +58,8 @@ class Profile:
     def __init__(self, path=PROFILE_PATH):
         self.path = Path(path)
         self.scores = {}    # spelvorm -> score, zie EMPTY_SCORE
-        self.best_streak = 0
         # Van de huidige speler:
-        self.streak = 0     # gewonnen spellen op rij, over alle spelvormen heen
+        self.wins = 0       # gewonnen spellen, over alle spelvormen heen
         self.memory = []    # spellen in de vorm die Ensemble.reset() verwacht
         self._load()
 
@@ -80,13 +79,8 @@ class Profile:
             self.scores = {
                 key: {field: s.get(field) for field in EMPTY_SCORE} for key, s in valid.items()
             }
-            # Eerdere versies telden de winreeks per spelvorm
-            old = [s["best_streak"] for s in valid.values() if _is_count(s.get("best_streak"))]
-            self.best_streak = max(old, default=0)
-        if _is_count(data.get("best_streak")):
-            self.best_streak = data["best_streak"]
-        if _is_count(data.get("streak")):
-            self.streak = data["streak"]
+        if _is_count(data.get("wins")):
+            self.wins = data["wins"]
         if isinstance(memory, list):
             self.memory = [game for game in memory if _valid_game(game)]
 
@@ -101,10 +95,7 @@ class Profile:
         # Schrijf eerst een tijdelijk bestand, zodat een crash het profiel niet halveert
         temporary = self.path.with_suffix(".tmp")
         try:
-            data = {
-                "scores": self.scores, "best_streak": self.best_streak,
-                "streak": self.streak, "memory": self.memory,
-            }
+            data = {"scores": self.scores, "wins": self.wins, "memory": self.memory}
             temporary.write_text(json.dumps(data), encoding="utf-8")
             os.replace(temporary, self.path)
         except OSError:
@@ -124,8 +115,7 @@ class Profile:
         previous = score["best"]
         score["games"] += 1
         score["wins"] += int(won)
-        self.streak = self.streak + 1 if won else 0
-        self.best_streak = max(self.best_streak, self.streak)
+        self.wins += int(won)
         if accuracy is not None and (previous is None or accuracy < previous):
             score["best"] = accuracy
         self.scores[mode_key] = score
@@ -139,14 +129,8 @@ class Profile:
         self.memory = (self.memory + [game])[-MEMORY_GAMES:] if MEMORY_GAMES else []
         self._save()
 
-    def break_streak(self):
-        """De speler liep weg uit een lopend spel: de winreeks begint opnieuw."""
-        if self.streak:
-            self.streak = 0
-            self._save()
-
     def new_player(self):
         """Begin schoon voor de volgende speler. De records blijven staan."""
-        self.streak = 0
+        self.wins = 0
         self.memory = []
         self._save()
