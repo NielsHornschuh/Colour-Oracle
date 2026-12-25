@@ -19,7 +19,7 @@ REVEAL_MS = 750          # hoe lang de gok van de AI zichtbaar blijft na een keu
 SHUFFLE_MS = 250         # duur van de schudanimatie
 CREATOR_NAME = "Niels"   # naam op het beginscherm, voor vragen en uitleg
 REWARD = True            # beloning voor wie elke spelvorm een keer wint, False = geen beloning
-AI_TALKS = True         # praat de AI tijdens het spel? Dit is de beginstand in het dev screen
+AI_TALKS = True          # praat de AI tijdens het spel? Dit is de beginstand in het dev screen
 SEED = None              # vast getal = elk spel dezelfde tegels en AI-loting, None = willekeurig
 
 # ---------------------------------------------------------------------------
