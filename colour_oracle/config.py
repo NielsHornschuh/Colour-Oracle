@@ -10,9 +10,9 @@ Bij het opstarten controleert colour_oracle/validation.py of de waarden kloppen.
 # drempel eindigen. Meer rondes betekent minder geluk en meer kunde.
 # De namen op het beginscherm staan in i18n.py als "mode_<sleutel>".
 MODES = {
-    "quick": (25, 0.30),
-    "normal": (50, 0.28),
-    "expert": (100, 0.26),
+    "quick": (25, 0.33),
+    "normal": (50, 0.30),
+    "expert": (100, 0.28),
 }
 DEFAULT_MODE = "normal"  # spelvorm die bij het opstarten gekozen is
 REVEAL_MS = 750          # hoe lang de gok van de AI zichtbaar blijft na een keuze

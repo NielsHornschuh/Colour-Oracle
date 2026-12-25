@@ -22,7 +22,7 @@ class ModeTest(unittest.TestCase):
     def test_max_hits_is_strictly_under_the_threshold(self):
         self.assertEqual(Mode("x", 100, 0.27).max_hits, 26)
         self.assertEqual(Mode("x", 30, 0.30).max_hits, 8)
-        self.assertEqual([get_mode(key).max_hits for key in config.MODES], [7, 13, 25])
+        self.assertEqual([get_mode(key).max_hits for key in config.MODES], [8, 14, 27])
         for key in config.MODES:
             mode = get_mode(key)
             self.assertLess(mode.max_hits / mode.rounds, mode.threshold)

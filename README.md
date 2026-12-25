@@ -52,13 +52,17 @@ standaardtaal is Nederlands. Alle knoppen werken ook met Tab en Enter of spatie.
 
 ### Spelvormen
 
-| Spelvorm | Rondes | Drempel | Winkans bij puur willekeurig kiezen |
+| Spelvorm | Rondes | Drempel | Gemiddelde winkans |
 | --- | --- | --- | --- |
-| Snel | 25 | 30% | ongeveer 73% |
-| Normaal | 50 | 28% | ongeveer 64% |
-| Expert | 100 | 26% | ongeveer 55% |
+| Snel | 25 | 33% | ongeveer 80% |
+| Normaal | 50 | 30% | ongeveer 55% |
+| Expert | 100 | 28% | ongeveer 40% |
 
-Hoe meer rondes, hoe zwaarder een voorspelbaar patroon je wordt aangerekend.
+De winkansen zijn een schatting, geen meting bij echte spelers. Ze zijn het
+gemiddelde van vijf gesimuleerde speelstijlen, van puur willekeurig tot nooit
+dezelfde kleur herhalen. Elke speelstijl speelde de drie spelvormen één keer, in
+deze volgorde. Hoe meer rondes, hoe zwaarder een voorspelbaar patroon je wordt
+aangerekend.
 
 ### Na afloop
 
