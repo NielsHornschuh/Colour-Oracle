@@ -115,13 +115,27 @@ colour_oracle/
 │   ├── insights.py           # patronen van de speler, voor het eindscherm
 │   ├── talker.py             # wanneer de AI praat, en waarover
 │   └── strategies/           # afzonderlijke voorspellers, met base.py als basis
-└── ui/                       # Tkinter-schermen, tegels en panelen
+└── ui/                       # Tkinter-schermen, tegels, panelen en het icoon
 tests/                        # automatische tests
 ```
 
 De AI-logica, gebruikersinterface en configuratie zijn van elkaar gescheiden.
 Daardoor kun je een strategie of een UI-onderdeel aanpassen zonder alles in
 één bestand te wijzigen.
+
+## Uitvoerbaar bestand maken
+
+Met PyInstaller maak je één `.exe` voor Windows. Wie het opent, heeft geen Python
+nodig. Voer dit uit in PowerShell, vanuit de projectmap:
+
+```powershell
+python -m venv venv
+.\venv\Scripts\python -m pip install pyinstaller
+.\venv\Scripts\python -m PyInstaller --onefile --windowed --name "Colour Oracle" --icon colour_oracle/ui/assets/icon.ico --add-data "colour_oracle/ui/assets;colour_oracle/ui/assets" main.py
+```
+
+Het spel staat daarna in `dist`. De instellingen uit `config.py` zitten in het
+bestand vast, dus bouw het opnieuw na een wijziging.
 
 ## Tests
 

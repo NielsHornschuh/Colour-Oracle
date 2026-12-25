@@ -10,6 +10,7 @@ from colour_oracle.i18n import get_language, set_language
 from colour_oracle.modes import get_mode, score_key
 from colour_oracle.profile import Profile
 from colour_oracle.ui.app import App
+from colour_oracle.ui.icon import ASSETS
 
 
 class AppTest(unittest.TestCase):
@@ -45,6 +46,11 @@ class AppTest(unittest.TestCase):
         if app.phase == "shuffling":
             app.board.set_order(app.order)   # rondt de animatie direct af
             app._ready()
+
+    def test_icon_files_load(self):
+        self.app.iconphoto(False, tk.PhotoImage(master=self.app, file=str(ASSETS / "icon.png")))
+        if self.app.tk.call("tk", "windowingsystem") == "win32":
+            self.app.iconbitmap(str(ASSETS / "icon.ico"))
 
     def test_win_is_recorded_once(self):
         self.start()

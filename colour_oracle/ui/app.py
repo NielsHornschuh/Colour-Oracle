@@ -15,6 +15,7 @@ from colour_oracle.profile import Profile
 from colour_oracle.ui.dev_panel import DevPanel
 from colour_oracle.ui.game_over import GameOverScreen
 from colour_oracle.ui.home_screen import HomeScreen
+from colour_oracle.ui.icon import separate_from_python, set_icon
 from colour_oracle.ui.scaling import enable_dpi_awareness, px, setup
 from colour_oracle.ui.speech_bubble import SpeechBubble
 from colour_oracle.ui.theme import ACCENT, BAD, BG, FG, FONT, GOLD, GOOD, MUTED, PANEL, PANEL2
@@ -31,8 +32,10 @@ class App(tk.Tk):
 
     def __init__(self, profile=None):
         enable_dpi_awareness()
+        separate_from_python()
         super().__init__()
         setup(self, self.HEIGHT)
+        set_icon(self)
         self.title("Colour Oracle")
         self.configure(bg=BG)
         self.geometry(f"{px(self.WIDTH)}x{px(self.HEIGHT)}")
