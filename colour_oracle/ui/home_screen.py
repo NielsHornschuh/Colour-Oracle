@@ -6,24 +6,24 @@ __lazy_modules__ = {"math"}
 import math
 import tkinter as tk
 
-from colour_oracle.config import AI_TALKS, CREATOR_NAME, MODES
+from colour_oracle.config import CREATOR_NAME, MODES
 from colour_oracle.constants import COLOURS, N, NAMES
 from colour_oracle.i18n import mode_name, tr
 from colour_oracle.modes import get_mode, score_key
 from colour_oracle.ui.drawing import rounded_points
 from colour_oracle.ui.scaling import px
-from colour_oracle.ui.theme import ACCENT, ACCENT_HOVER, BG, FG, FONT, GOLD, GOOD, MUTED, PANEL, PANEL2
+from colour_oracle.ui.theme import ACCENT, ACCENT_HOVER, BG, FG, FONT, GOLD, MUTED, PANEL, PANEL2
 from colour_oracle.ui.widgets import FlatButton, LanguageSwitch, RewardLabel
 
 
 class HomeScreen(tk.Frame):
-    """Beginscherm. De gekozen spelvorm en of de AI praat worden hier bewaard."""
+    """Beginscherm. De gekozen spelvorm wordt hier bewaard."""
 
-    def __init__(self, master, profile, on_start, on_language):
+    def __init__(self, master, profile, on_start, on_language, ai_talks):
         super().__init__(master, bg=BG)
         self.profile = profile
         self.mode = get_mode()
-        self.talks = AI_TALKS     # praat de AI tijdens het spel
+        self.ai_talks = ai_talks  # geeft de stand uit het dev screen, voor het juiste record
         self.job = None           # lopende animatiestap
         self.tick = 0
         self.offsets = [0.0] * N  # huidige verticale afwijking per kleurvlak
@@ -82,8 +82,6 @@ class HomeScreen(tk.Frame):
             button = FlatButton(modes, lambda k=key: self._choose_mode(k), size=11, pady=7)
             button.pack(side="left", padx=px(2))
             self.mode_buttons[key] = button
-        self.talk_button = FlatButton(card, self._toggle_talk)
-        self.talk_button.pack(pady=(0, px(4)))
         self.reward_label = RewardLabel(card, bg=BG, font=(FONT, 12, "bold"))
         self.reward_label.pack()
         self.score_label = tk.Label(card, text="", bg=BG, fg=MUTED, font=(FONT, 10))
@@ -117,13 +115,13 @@ class HomeScreen(tk.Frame):
         self.footer.config(text=tr("footer", name=CREATOR_NAME))
         self.language.relabel()
         for key, button in self.mode_buttons.items():
+            # Een ster markeert de spelvormen die deze speler al won
+            star = "★ " if key in self.profile.beaten else ""
             button.config(
-                text=tr("mode_button", name=mode_name(key), rounds=get_mode(key).rounds)
+                text=star + tr("mode_button", name=mode_name(key), rounds=get_mode(key).rounds)
             )
             active = key == self.mode.key
             button.set_colours(ACCENT if active else PANEL2, "#ffffff" if active else MUTED)
-        self.talk_button.config(text=tr("talk", state=tr("on" if self.talks else "off")))
-        self.talk_button.set_colours(PANEL2, GOOD if self.talks else MUTED)
         self.reward_label.show(self.profile)
         self._show_score()
 
@@ -132,16 +130,12 @@ class HomeScreen(tk.Frame):
         self.relabel()
 
     def _show_score(self):
-        score = self.profile.score(score_key(self.mode, self.talks))
+        score = self.profile.score(score_key(self.mode, self.ai_talks()))
         if not score["games"]:
             self.score_label.config(text=tr("score_empty"))
             return
         best = "--" if score["best"] is None else f"{score['best'] * 100:.1f}%"
         self.score_label.config(text=tr("score", best=best, wins=score["wins"], games=score["games"]))
-
-    def _toggle_talk(self):
-        self.talks = not self.talks
-        self.relabel()
 
     def start(self):
         # Ververs de scores en start de zweefanimatie

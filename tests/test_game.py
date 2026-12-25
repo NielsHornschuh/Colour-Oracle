@@ -13,7 +13,7 @@ from colour_oracle.constants import NAMES
 from colour_oracle.engine.insights import Round, accuracy_history, analyse, hint_effect
 from colour_oracle.engine.talker import Talker
 from colour_oracle.i18n import SAY, TEXT
-from colour_oracle.modes import Mode, get_mode
+from colour_oracle.modes import Mode, get_mode, score_key
 from colour_oracle.profile import Profile
 from colour_oracle.validation import find_problems
 
@@ -22,10 +22,20 @@ class ModeTest(unittest.TestCase):
     def test_max_hits_is_strictly_under_the_threshold(self):
         self.assertEqual(Mode("x", 100, 0.27).max_hits, 26)
         self.assertEqual(Mode("x", 30, 0.30).max_hits, 8)
+        self.assertEqual([get_mode(key).max_hits for key in config.MODES], [7, 13, 25])
         for key in config.MODES:
             mode = get_mode(key)
             self.assertLess(mode.max_hits / mode.rounds, mode.threshold)
             self.assertGreaterEqual((mode.max_hits + 1) / mode.rounds, mode.threshold)
+
+
+class ScoreKeyTest(unittest.TestCase):
+    def test_other_round_counts_and_talking_have_their_own_record(self):
+        keys = {
+            score_key(Mode("quick", rounds, 0.3), talks)
+            for rounds in (25, 30) for talks in (False, True)
+        }
+        self.assertEqual(len(keys), 4)
 
 
 class ValidationTest(unittest.TestCase):
@@ -52,7 +62,7 @@ class ValidationTest(unittest.TestCase):
             {"MODES": {"normal": (100, 27)}},
             {"DEFAULT_MODE": "typo"},
             {"REVEAL_MS": -1},
-            {"REWARD_WINS": -1},
+            {"REWARD": 3},
             {"AI_TALKS": "ja"},
             {"SEED": "abc"},
             {"DEFAULT_LANGUAGE": "de"},
@@ -159,13 +169,12 @@ class ProfileTest(unittest.TestCase):
         self.assertFalse(profile.record("normal", False))        # niet uitgespeeld
         loaded = Profile(self.path)
         self.assertEqual(loaded.score("normal"), {"games": 3, "wins": 2, "best": 0.22})
-        self.assertEqual(loaded.wins, 2)   # verliezen kost niets
 
-    def test_wins_count_across_modes(self):
+    def test_beating_a_mode_twice_counts_once(self):
         profile = Profile(self.path)
-        for mode in ("quick", "normal", "quick_talk"):
-            profile.record(mode, True, 0.2)
-        self.assertEqual(Profile(self.path).wins, 3)
+        for mode in ("quick", "quick", "normal"):
+            profile.beat(mode)
+        self.assertEqual(Profile(self.path).beaten, ["quick", "normal"])
 
     def test_profile_of_the_previous_version_still_loads(self):
         old = {"games": 1, "wins": 1, "streak": 1, "best_streak": 1, "best": 0.2}
@@ -173,7 +182,7 @@ class ProfileTest(unittest.TestCase):
         profile = Profile(self.path)
         self.assertEqual(profile.score("quick"), {"games": 1, "wins": 1, "best": 0.2})
 
-    def test_new_player_wipes_memory_and_wins_but_not_records(self):
+    def test_new_player_wipes_memory_and_progress_but_not_records(self):
         profile = Profile(self.path)
         profile.record("quick", True, 0.2)
         for i in range(config.MEMORY_GAMES + 3):
@@ -181,10 +190,10 @@ class ProfileTest(unittest.TestCase):
         loaded = Profile(self.path)
         self.assertEqual(len(loaded.memory), config.MEMORY_GAMES)
         self.assertEqual(loaded.memory, profile.memory)
-        self.assertEqual(loaded.wins, 1)
+        loaded.beat("quick")
         loaded.new_player()
         fresh = Profile(self.path)
-        self.assertEqual((fresh.memory, fresh.wins), ([], 0))
+        self.assertEqual((fresh.memory, fresh.beaten), ([], []))
         self.assertEqual(fresh.score("quick")["best"], 0.2)
 
     def test_broken_file_is_set_aside(self):

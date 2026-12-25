@@ -59,12 +59,13 @@ def find_problems(cfg=config):
     problems += _check_strategies(cfg.ACTIVE_STRATEGIES, cfg.FLOOR)
     if not _is_number(cfg.ETA) or cfg.ETA <= 0:
         problems.append("ETA moet groter dan 0 zijn.")
-    for name in ("REVEAL_MS", "SHUFFLE_MS", "MEMORY_GAMES", "REWARD_WINS"):
+    for name in ("REVEAL_MS", "SHUFFLE_MS", "MEMORY_GAMES"):
         value = getattr(cfg, name)
         if not _is_int(value) or value < 0:
             problems.append(f"{name} moet een geheel getal vanaf 0 zijn.")
-    if not isinstance(cfg.AI_TALKS, bool):
-        problems.append("AI_TALKS moet True of False zijn.")
+    for name in ("REWARD", "AI_TALKS"):
+        if not isinstance(getattr(cfg, name), bool):
+            problems.append(f"{name} moet True of False zijn.")
     if cfg.SEED is not None and not _is_int(cfg.SEED):
         problems.append("SEED moet een geheel getal of None zijn.")
     if cfg.DEFAULT_LANGUAGE not in TEXT:

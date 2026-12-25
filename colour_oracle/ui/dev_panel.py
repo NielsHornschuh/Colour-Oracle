@@ -2,6 +2,7 @@
 
 import tkinter as tk
 
+from colour_oracle.config import AI_TALKS
 from colour_oracle.engine.strategies.reaction import ReactionStrategy
 from colour_oracle.i18n import tr
 from colour_oracle.ui.brain_panel import BrainPanel
@@ -13,20 +14,24 @@ from colour_oracle.ui.widgets import ConfirmButton
 class DevPanel(tk.Frame):
     """Dev screen in een eigen kolom rechts van het spel, zodat het niets bedekt.
 
-    Het toont altijd de strategieën met hun gewichten en heeft twee schakelaars:
+    Het toont altijd de strategieën met hun gewichten en heeft drie schakelaars:
       - de voorspelling tonen voor de keuze; zo'n spel telt als demo;
-      - het geheugen van de AI. Dat laadt aan het begin van een spel, dus een
-        wijziging geldt vanaf het volgende spel.
-    De knop Nieuwe speler wist de winst en dat geheugen voor de volgende bezoeker.
+      - het geheugen van de AI;
+      - of de AI tegen de speler praat.
+    De laatste twee liggen vast bij de start van een spel, dus een wijziging geldt
+    vanaf het volgende spel.
+    De knop Nieuwe speler wist de gewonnen spelvormen en het geheugen voor de volgende bezoeker.
     """
 
-    def __init__(self, master, brain, on_prediction_toggle, on_new_player):
+    def __init__(self, master, brain, on_prediction_toggle, on_talk_toggle, on_new_player):
         super().__init__(master, bg=PANEL, padx=px(16), pady=px(10))
         self.brain = brain
         self.on_prediction_toggle = on_prediction_toggle
+        self.on_talk_toggle = on_talk_toggle
         self.is_open = False          # staat het paneel open
         self.show_prediction = False  # schakelaar: AI-voorspelling tonen voor de keuze
         self.use_memory = True        # schakelaar: leert de AI van eerdere spellen
+        self.talks = AI_TALKS         # schakelaar: praat de AI tijdens het spel
 
         self.title_label = tk.Label(self, text="", bg=PANEL, fg=FG, font=(FONT, 12, "bold"))
         self.title_label.pack(anchor="w")
@@ -38,6 +43,7 @@ class DevPanel(tk.Frame):
         self.note.pack(anchor="w", fill="x", pady=(0, px(10)))
         self.prediction_name, self.prediction_state = self._toggle(self._toggle_prediction)
         self.memory_name, self.memory_state = self._toggle(self._toggle_memory)
+        self.talk_name, self.talk_state = self._toggle(self._toggle_talk)
         self.new_player_button = ConfirmButton(
             self, on_new_player, needs_confirm=lambda: True,
             question=lambda: tr("new_player_confirm"), fg=FG,
@@ -80,7 +86,9 @@ class DevPanel(tk.Frame):
     def _paint_toggles(self):
         # Kleur en tekst van een statuslabel volgen de stand van de schakelaar
         for state, on in (
-            (self.prediction_state, self.show_prediction), (self.memory_state, self.use_memory)
+            (self.prediction_state, self.show_prediction),
+            (self.memory_state, self.use_memory),
+            (self.talk_state, self.talks),
         ):
             state.config(
                 text=tr("on") if on else tr("off"), bg=GOOD if on else BG,
@@ -96,12 +104,18 @@ class DevPanel(tk.Frame):
         self.use_memory = not self.use_memory
         self._paint_toggles()
 
+    def _toggle_talk(self):
+        self.talks = not self.talks
+        self._paint_toggles()
+        self.on_talk_toggle()
+
     def relabel(self):
         # Zet alle teksten in de huidige taal
         self.title_label.config(text=tr("dev_title"))
         self.note.config(text=tr("dev_note"))
         self.prediction_name.config(text=tr("dev_prediction"))
         self.memory_name.config(text=tr("dev_memory"))
+        self.talk_name.config(text=tr("dev_talk"))
         self.new_player_button.set_text(tr("new_player"))
         self.weights_label.config(text=tr("dev_weights"))
         self._paint_toggles()

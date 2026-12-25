@@ -10,16 +10,16 @@ Bij het opstarten controleert colour_oracle/validation.py of de waarden kloppen.
 # drempel eindigen. Meer rondes betekent minder geluk en meer kunde.
 # De namen op het beginscherm staan in i18n.py als "mode_<sleutel>".
 MODES = {
-    "quick": (30, 0.30),
-    "normal": (100, 0.27),
-    "expert": (200, 0.26),
+    "quick": (25, 0.30),
+    "normal": (50, 0.28),
+    "expert": (100, 0.26),
 }
 DEFAULT_MODE = "normal"  # spelvorm die bij het opstarten gekozen is
 REVEAL_MS = 750          # hoe lang de gok van de AI zichtbaar blijft na een keuze
 SHUFFLE_MS = 250         # duur van de schudanimatie
 CREATOR_NAME = "Niels"   # naam op het beginscherm, voor vragen en uitleg
-REWARD_WINS = 3          # zoveel gewonnen spellen leveren een beloning op, 0 = geen beloning
-AI_TALKS = False         # praat de AI tijdens het spel? Dit is de beginstand op het beginscherm
+REWARD = True            # beloning voor wie elke spelvorm een keer wint, False = geen beloning
+AI_TALKS = False         # praat de AI tijdens het spel? Dit is de beginstand in het dev screen
 SEED = None              # vast getal = elk spel dezelfde tegels en AI-loting, None = willekeurig
 
 # ---------------------------------------------------------------------------

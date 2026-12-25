@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from colour_oracle.i18n import get_language, set_language
+from colour_oracle.modes import get_mode, score_key
 from colour_oracle.profile import Profile
 from colour_oracle.ui.app import App
 
@@ -23,8 +24,11 @@ class AppTest(unittest.TestCase):
         except tk.TclError as error:
             self.skipTest(f"geen scherm beschikbaar: {error}")
         self.addCleanup(self.app.destroy)
-        self.app.home.talks = False   # los van de beginstand in config.py
+        self.app.dev_panel.talks = False   # los van de beginstand in config.py
         self.app.update()
+
+    def score(self, mode="quick", talks=False):
+        return self.profile.score(score_key(get_mode(mode), talks))
 
     def start(self, mode="quick"):
         self.app.home._choose_mode(mode)
@@ -44,33 +48,32 @@ class AppTest(unittest.TestCase):
 
     def test_win_is_recorded_once(self):
         self.start()
-        for _ in range(30):
+        for _ in range(get_mode("quick").rounds):
             self.play_round(hit=False)
         self.assertEqual(self.app.phase, "over")
         self.app.show_home()
-        score = self.profile.score("quick")
+        score = self.score()
         self.assertEqual((score["games"], score["wins"], score["best"]), (1, 1, 0.0))
 
     def test_lost_game_can_be_ended_early(self):
         self.start()
-        for i in range(9):
+        for i in range(get_mode("quick").max_hits + 1):
             self.assertFalse(self.app.result_button.winfo_manager())
             self.play_round(hit=True)
         self.assertTrue(self.app.result_button.winfo_manager())
         self.app._game_over()
         self.assertEqual(self.app.phase, "over")
-        score = self.profile.score("quick")
+        score = self.score()
         self.assertEqual((score["games"], score["wins"], score["best"]), (1, 0, None))
 
     def test_leaving_a_lost_game_still_counts(self):
-        self.profile.record("quick", True, 0.2)
+        self.profile.record(score_key(get_mode("quick"), False), True, 0.2)
         self.start()
-        for _ in range(9):
+        for _ in range(get_mode("quick").max_hits + 1):
             self.play_round(hit=True)
         self.app.new_game()
-        self.assertEqual(self.profile.wins, 1)
         self.app.show_home()   # het nieuwe, nog lege spel telt niet mee
-        self.assertEqual(self.profile.score("quick")["games"], 2)
+        self.assertEqual(self.score()["games"], 2)
 
     def test_visible_prediction_makes_a_demo(self):
         self.start()
@@ -78,34 +81,36 @@ class AppTest(unittest.TestCase):
         self.assertFalse(self.app.demo)
         self.app.dev_panel._toggle_prediction()
         self.app.dev_panel._toggle_prediction()   # weer uitzetten helpt niet
-        for _ in range(29):
+        for _ in range(get_mode("quick").rounds - 1):
             self.play_round(hit=False)
         self.assertEqual(self.app.phase, "over")
-        self.assertEqual(self.profile.score("quick")["games"], 0)
+        self.assertEqual(self.score()["games"], 0)
         self.app.new_game()
         self.assertFalse(self.app.demo)
 
-    def finish(self, hit=False):
-        self.start()
+    def finish(self, hit=False, mode="quick"):
+        self.start(mode)
         while self.app.phase != "over":
             self.play_round(hit)
 
-    def test_reward_after_three_wins_and_reset_for_the_next_player(self):
-        for hit in (False, True, False):   # winst, verlies, winst
-            self.finish(hit)
-        self.assertIn("★★☆", self.app.game_over.reward.cget("text"))
-        self.finish()
-        self.assertEqual(self.profile.wins, 3)
-        self.assertIn("★★★", self.app.game_over.reward.cget("text"))
-        self.assertEqual(len(self.profile.memory), 4)
+    def test_reward_needs_a_win_in_every_mode(self):
+        label = self.app.game_over.reward
+        for _ in range(3):
+            self.finish()                        # dezelfde spelvorm telt één keer
+        self.assertIn("★☆☆", label.cget("text"))
+        self.finish(hit=True, mode="normal")     # verliezen kost niets
+        self.assertIn("★☆☆", label.cget("text"))
+        self.finish(mode="normal")
+        self.finish(mode="expert")
+        self.assertIn("★★★", label.cget("text"))
         button = self.app.dev_panel.new_player_button
         button._invoke()
-        self.assertEqual(self.profile.wins, 3)   # eerst bevestigen
+        self.assertEqual(len(self.profile.beaten), 3)   # eerst bevestigen
         button._invoke()
-        self.assertEqual((self.profile.wins, self.profile.memory), (0, []))
+        self.assertEqual((self.profile.beaten, self.profile.memory), ([], []))
         self.assertEqual(self.app.phase, "home")
         self.assertIn("☆☆☆", self.app.home.reward_label.cget("text"))
-        self.assertEqual(self.profile.score("quick")["wins"], 3)
+        self.assertEqual(self.score()["wins"], 3)
 
     def test_new_player_during_a_game(self):
         self.finish()
@@ -113,8 +118,8 @@ class AppTest(unittest.TestCase):
         self.play_round(hit=False)
         self.app.new_player()
         self.assertEqual(self.app.phase, "home")
-        self.assertEqual((self.profile.wins, self.profile.memory), (0, []))
-        self.assertEqual(self.profile.score("quick")["games"], 1)
+        self.assertEqual((self.profile.beaten, self.profile.memory), ([], []))
+        self.assertEqual(self.score()["games"], 1)
 
     def test_memory_switch_applies_from_the_next_game(self):
         self.start()
@@ -126,7 +131,7 @@ class AppTest(unittest.TestCase):
         self.assertEqual(len(self.profile.memory), 1)
 
     def test_talking_ai_locks_in_before_it_speaks(self):
-        self.app.home.talks = True
+        self.app.dev_panel.talks = True
         app, moments = self.app, []
         begin, speak = app.brain.begin_round, app.bubble.say
 
@@ -146,10 +151,10 @@ class AppTest(unittest.TestCase):
             if now == "say":
                 self.assertEqual(before, "guess")
         self.assertTrue(any(r.hint is not None for r in app.log))
-        self.assertEqual(self.profile.score("quick_talk")["games"], 1)
-        self.assertEqual(self.profile.score("quick")["games"], 0)
+        self.assertEqual(self.score(talks=True)["games"], 1)
+        self.assertEqual(self.score()["games"], 0)
         self.assertTrue(app.game_over.hints.winfo_manager())
-        app.home.talks = False
+        app.dev_panel.talks = False
         self.finish()
         self.assertFalse(app.game_over.hints.winfo_manager())
 
@@ -188,14 +193,14 @@ class AppTest(unittest.TestCase):
         app._toggle_dev()
 
     def test_keyboard_on_a_button_does_not_also_start_a_game(self):
-        button = self.app.home.talk_button
+        button = self.app.home.mode_buttons["expert"]
         with mock.patch.object(self.app, "new_game") as new_game:
             button.focus_force()
             self.app.update()
             button.event_generate("<Return>")
             self.app.update()
             new_game.assert_not_called()
-        self.assertTrue(self.app.home.talks)
+        self.assertEqual(self.app.home.mode.key, "expert")
 
 
 if __name__ == "__main__":

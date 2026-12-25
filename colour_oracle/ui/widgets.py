@@ -2,8 +2,8 @@
 
 import tkinter as tk
 
-from colour_oracle.config import CREATOR_NAME, REWARD_WINS
-from colour_oracle.i18n import get_language, tr
+from colour_oracle.config import CREATOR_NAME, MODES, REWARD
+from colour_oracle.i18n import get_language, mode_name, tr
 from colour_oracle.ui.scaling import px
 from colour_oracle.ui.theme import ACCENT, BG, FG, FONT, GOLD, MUTED, PANEL2
 
@@ -74,18 +74,20 @@ class ConfirmButton(FlatButton):
 
 
 class RewardLabel(tk.Label):
-    """Hoe ver de huidige speler is met de beloning, met een ster per gewonnen spel."""
+    """Hoe ver de speler is met de beloning: een ster per gewonnen spelvorm."""
 
     def show(self, profile):
-        n, goal = profile.wins, REWARD_WINS
-        stars = "★" * min(n, goal) + "☆" * max(0, goal - n)
-        if not goal:
-            text = tr("reward_off", n=n)
-        elif n >= goal:
-            text = tr("reward_reached", stars=stars, name=CREATOR_NAME)
+        if not REWARD:
+            self.config(text="")
+            return
+        left = [key for key in MODES if key not in profile.beaten]
+        done = len(MODES) - len(left)
+        stars = "★" * done + "☆" * len(left)
+        if left:
+            text = tr("reward_goal", stars=stars, modes=", ".join(map(mode_name, left)))
         else:
-            text = tr("reward_goal", stars=stars, left=goal - n)
-        self.config(text=text, fg=GOLD if goal and n else MUTED)
+            text = tr("reward_reached", stars=stars, name=CREATOR_NAME)
+        self.config(text=text, fg=GOLD if done else MUTED)
 
 
 class LanguageSwitch(tk.Frame):

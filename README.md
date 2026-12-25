@@ -54,9 +54,9 @@ standaardtaal is Nederlands. Alle knoppen werken ook met Tab en Enter of spatie.
 
 | Spelvorm | Rondes | Drempel | Winkans bij puur willekeurig kiezen |
 | --- | --- | --- | --- |
-| Snel | 30 | 30% | ongeveer 67% |
-| Normaal | 100 | 27% | ongeveer 64% |
-| Expert | 200 | 26% | ongeveer 60% |
+| Snel | 25 | 30% | ongeveer 73% |
+| Normaal | 50 | 28% | ongeveer 64% |
+| Expert | 100 | 26% | ongeveer 55% |
 
 Hoe meer rondes, hoe zwaarder een voorspelbaar patroon je wordt aangerekend.
 
@@ -68,7 +68,7 @@ groter is dan je bij willekeurig kiezen verwacht.
 
 ### Pratende AI
 
-Met **Pratende AI** op het beginscherm zegt de AI om de paar rondes iets in een
+Met **AI praat tegen de speler** in het dev screen zegt de AI om de paar rondes iets in een
 tekstballon. Soms is dat een plagerij, vaker een verstopte hint naar een kleur:
 "Wat een heldere lucht vandaag" zinspeelt op blauw. Het eindscherm onthult hoe
 vaak ze dat deed en hoe vaak jij die kleur koos. Zonder invloed is dat ongeveer
@@ -80,13 +80,14 @@ hebben een eigen record. De teksten staan bij `SAY` in `colour_oracle/i18n.py`.
 
 ### Beloning, geheugen en een nieuwe speler
 
-Win je `REWARD_WINS` spellen (standaard 3), dan meldt het scherm dat je een
-beloning verdient. Alle spelvormen tellen mee en verliezen kost je niets.
+Win elke spelvorm één keer, dan meldt het scherm dat je een beloning verdient.
+Een spelvorm die je al won telt niet nog eens mee, en verliezen kost je niets. Een
+ster op het beginscherm markeert wat je al gewonnen hebt.
 
 De AI leert ook van je vorige spellen (maximaal `MEMORY_GAMES`). Hoe langer je
 speelt, hoe beter ze je kent.
 
-**Nieuwe speler** in het dev screen (**Ctrl+Shift+D**) wist de gewonnen spellen en het
+**Nieuwe speler** in het dev screen (**Ctrl+Shift+D**) wist de gewonnen spelvormen en het
 geheugen van de AI en gaat terug naar het beginscherm. Records blijven staan.
 Gebruik deze knop op een showcase steeds als iemand anders gaat spelen.
 
@@ -164,8 +165,8 @@ opnieuw.
 | `DEFAULT_MODE` | Spelvorm die bij het opstarten gekozen is |
 | `SEED` | Vast getal voor herhaalbare spellen, `None` voor willekeurig |
 | `MEMORY_GAMES` | Aantal spellen dat de AI van een speler onthoudt |
-| `REWARD_WINS` | Aantal gewonnen spellen voor een beloning, 0 zet dit uit |
-| `AI_TALKS` | Beginstand van **Pratende AI**: `True` of `False` |
+| `REWARD` | Beloning voor wie elke spelvorm wint: `True` of `False` |
+| `AI_TALKS` | Beginstand van **AI praat tegen de speler**: `True` of `False` |
 | `ETA` | Leersnelheid van de multiplicative weights update |
 | `FLOOR` | Minimumgewicht voor elke actieve strategie |
 | `ACTIVE_STRATEGIES` | Strategieën die aan het ensemble deelnemen |
@@ -193,8 +194,8 @@ vooraf zichtbaar maken. Dit is bedoeld voor demonstraties: het dev screen
 verandert de werking van de AI niet, maar zo'n spel krijgt het label **DEMO** en
 telt niet mee voor je scores.
 
-De schakelaar **AI onthoudt eerdere spellen** zet het geheugen uit of aan. Dat
-geldt vanaf het volgende spel, omdat de AI haar geheugen bij de start laadt.
+De schakelaars **AI onthoudt eerdere spellen** en **AI praat tegen de speler**
+gelden vanaf het volgende spel.
 
 ## Problemen oplossen
 

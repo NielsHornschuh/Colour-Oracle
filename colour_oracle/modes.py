@@ -34,5 +34,9 @@ def get_mode(key=DEFAULT_MODE):
 
 
 def score_key(mode, talks):
-    """Sleutel voor de scores. Een spel met pratende AI heeft een eigen record."""
-    return mode.key + "_talk" if talks else mode.key
+    """Sleutel voor de scores.
+
+    Records zijn alleen te vergelijken bij evenveel rondes, dus het aantal rondes
+    hoort bij de sleutel. Een spel met pratende AI heeft ook een eigen record.
+    """
+    return f"{mode.key}_{mode.rounds}" + ("_talk" if talks else "")

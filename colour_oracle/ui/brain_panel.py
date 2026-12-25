@@ -20,7 +20,7 @@ class BrainPanel(tk.Canvas):
 
     def __init__(self, master, rows, sub_rows=0):
         self.W = px(self.WIDTH)
-        self.ROW = px(44)
+        self.ROW = px(37)
         self.SUB = px(20)      # hoogte van een kleine extra balk
         self.PAD = px(14)
         height = self.PAD + rows * self.ROW + sub_rows * self.SUB + (px(6) if sub_rows else 0)
@@ -48,9 +48,9 @@ class BrainPanel(tk.Canvas):
                 bar_right, y + px(8), text=f"{weight * 100:.0f}%", anchor="e", fill=FG,
                 font=(FONT, 10, "bold"),
             )
-            self.create_rectangle(bar_left, y + px(22), bar_right, y + px(32), fill=PANEL2, outline="")
+            self.create_rectangle(bar_left, y + px(20), bar_right, y + px(28), fill=PANEL2, outline="")
             self.create_rectangle(
-                bar_left, y + px(22), bar_left + bar_width * weight / scale, y + px(32),
+                bar_left, y + px(20), bar_left + bar_width * weight / scale, y + px(28),
                 fill=GOLD if is_top else ACCENT, outline="",
             )
             y += self.ROW

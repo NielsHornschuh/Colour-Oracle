@@ -47,8 +47,8 @@ def _valid_game(game):
 class Profile:
     """De scores van deze computer en de gegevens van de huidige speler.
 
-    Records en aantallen blijven staan. De winstpunten voor de beloning en de
-    spellen die de AI onthoudt horen bij één speler: new_player() wist die.
+    Records en aantallen blijven staan. De gewonnen spelvormen en de spellen die
+    de AI onthoudt horen bij één speler: new_player() wist die.
 
     Het spel moet altijd blijven werken: ontbreekt het bestand of is het
     beschadigd, dan begint het profiel leeg. Lukt opslaan niet, dan gelden de
@@ -59,7 +59,7 @@ class Profile:
         self.path = Path(path)
         self.scores = {}    # spelvorm -> score, zie EMPTY_SCORE
         # Van de huidige speler:
-        self.wins = 0       # gewonnen spellen, over alle spelvormen heen
+        self.beaten = []    # sleutels van de gewonnen spelvormen, elk één keer
         self.memory = []    # spellen in de vorm die Ensemble.reset() verwacht
         self._load()
 
@@ -79,8 +79,8 @@ class Profile:
             self.scores = {
                 key: {field: s.get(field) for field in EMPTY_SCORE} for key, s in valid.items()
             }
-        if _is_count(data.get("wins")):
-            self.wins = data["wins"]
+        if isinstance(data.get("beaten"), list):
+            self.beaten = [key for key in data["beaten"] if isinstance(key, str)]
         if isinstance(memory, list):
             self.memory = [game for game in memory if _valid_game(game)]
 
@@ -95,33 +95,38 @@ class Profile:
         # Schrijf eerst een tijdelijk bestand, zodat een crash het profiel niet halveert
         temporary = self.path.with_suffix(".tmp")
         try:
-            data = {"scores": self.scores, "wins": self.wins, "memory": self.memory}
+            data = {"scores": self.scores, "beaten": self.beaten, "memory": self.memory}
             temporary.write_text(json.dumps(data), encoding="utf-8")
             os.replace(temporary, self.path)
         except OSError:
             pass
 
-    def score(self, mode_key):
-        """De score van een spelvorm. Nog niet gespeeld geeft overal nul."""
-        return dict(self.scores.get(mode_key, EMPTY_SCORE))
+    def score(self, key):
+        """De score bij een sleutel, zie score_key(). Nog niet gespeeld geeft overal nul."""
+        return dict(self.scores.get(key, EMPTY_SCORE))
 
-    def record(self, mode_key, won, accuracy=None):
+    def record(self, key, won, accuracy=None):
         """Verwerk een uitslag en geef True bij een nieuw record.
 
         `accuracy` is de nauwkeurigheid van de AI, lager is beter. Laat die weg
         bij een spel dat niet is uitgespeeld: dat telt niet mee voor het record.
         """
-        score = self.score(mode_key)
+        score = self.score(key)
         previous = score["best"]
         score["games"] += 1
         score["wins"] += int(won)
-        self.wins += int(won)
         if accuracy is not None and (previous is None or accuracy < previous):
             score["best"] = accuracy
-        self.scores[mode_key] = score
+        self.scores[key] = score
         self._save()
         # Het allereerste spel is nog geen verbeterd record
         return previous is not None and score["best"] < previous
+
+    def beat(self, mode_key):
+        """De speler won deze spelvorm. Nog een keer winnen telt niet dubbel."""
+        if mode_key not in self.beaten:
+            self.beaten.append(mode_key)
+            self._save()
 
     def remember(self, threshold, rounds):
         """Bewaar de keuzes van dit spel voor de AI. Alleen de laatste spellen blijven staan."""
@@ -131,6 +136,6 @@ class Profile:
 
     def new_player(self):
         """Begin schoon voor de volgende speler. De records blijven staan."""
-        self.wins = 0
+        self.beaten = []
         self.memory = []
         self._save()

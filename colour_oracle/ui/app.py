@@ -58,11 +58,14 @@ class App(tk.Tk):
         self.stage = tk.Frame(self, bg=BG)
         self.stage.pack(side="left", fill="both", expand=True)
         self.dev_panel = DevPanel(
-            self, self.brain, self._on_prediction_toggle, self.new_player
+            self, self.brain, self._on_prediction_toggle, self._on_talk_toggle, self.new_player
         )
         self.game = tk.Frame(self.stage, bg=BG)
         self._build_game()
-        self.home = HomeScreen(self.stage, self.profile, self.start_game, self.set_language)
+        self.home = HomeScreen(
+            self.stage, self.profile, self.start_game, self.set_language,
+            ai_talks=lambda: self.dev_panel.talks,
+        )
         self.game_over = GameOverScreen(
             self.stage, on_play_again=self.new_game, on_menu=self.show_home
         )
@@ -233,6 +236,9 @@ class App(tk.Tk):
         # Tijdens het wachten op een keuze werkt de kaart direct bij
         self._show_card()
 
+    def _on_talk_toggle(self):
+        self.home.relabel()   # met een pratende AI geldt een ander record
+
     # ----- spelverloop ----------------------------------------------------
     def _after(self, ms, fn):
         # Plan een taak en onthoud die, zodat een nieuw spel hem kan annuleren
@@ -273,6 +279,8 @@ class App(tk.Tk):
         if self.recorded or self.demo:
             return False
         self.recorded = True
+        if not self.lost:
+            self.profile.beat(self.mode.key)
         finished = self.rounds >= self.mode.rounds
         return self.profile.record(
             score_key(self.mode, self.talker is not None), won=not self.lost,
@@ -311,7 +319,7 @@ class App(tk.Tk):
         self.rng = random.Random(SEED)
         # Een eigen loting, zodat praten de tegelvolgorde niet verandert
         voice = random.Random(self.rng.random())
-        self.talker = Talker(SAY[get_language()], voice) if self.home.talks else None
+        self.talker = Talker(SAY[get_language()], voice) if self.dev_panel.talks else None
         self.remark = None
         self.order = random_order(rng=self.rng)
         self.board.clear_highlight()
