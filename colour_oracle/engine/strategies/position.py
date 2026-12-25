@@ -2,9 +2,10 @@
 
 from colour_oracle.constants import N, UNIFORM
 from colour_oracle.engine.helpers import to_colour_dist
+from colour_oracle.engine.strategies.base import Strategy
 
 
-class PositionStrategy:
+class PositionStrategy(Strategy):
     """Statistisch: hoe groot de kans is dat je weer op dezelfde schermpositie klikt.
 
     Houdt de herhaalkans bij na een reeks van 1, 2 of 3+ klikken op dezelfde
@@ -15,10 +16,15 @@ class PositionStrategy:
     label = "Position Habit Tracker"
 
     def __init__(self, max_bucket=3, decay=0.9, rng=None):
+        super().__init__(rng)
         self.max_bucket = max_bucket
         self.decay = decay
         self.stats = {k: [1.0, 3.0] for k in range(1, max_bucket + 1)}
         self.prefs = [0.0] * N
+        self.last_pos = None
+        self.run = 0
+
+    def start_game(self, threshold):
         self.last_pos = None
         self.run = 0
 
@@ -36,7 +42,7 @@ class PositionStrategy:
             pos_dist[p] = (1.0 - r) * w / total
         return to_colour_dist(pos_dist, order)
 
-    def update(self, colour, pos=None, ai_guess=None, order=None):
+    def update(self, colour, pos, ai_guess, order):
         if self.last_pos is None:
             self.run = 1
         else:

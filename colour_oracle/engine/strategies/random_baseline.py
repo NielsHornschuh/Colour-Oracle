@@ -6,15 +6,17 @@ __lazy_modules__ = {"random"}
 import random
 
 from colour_oracle.constants import N
+from colour_oracle.engine.strategies.base import Strategy
 
 
-class RandomStrategy:
+class RandomStrategy(Strategy):
     """Feedback-vangnet: een zachte, gewogen willekeurige gok om te blijven verkennen."""
 
     label = "Baseline Randomizer"
+    learns = False
 
     def __init__(self, rng=None):
-        self.rng = rng or random.Random()
+        super().__init__(rng or random.Random())
 
     def predict(self, order):
         # Eén willekeurige kleur krijgt 0.7 extra kans bovenop een kleine basiskans
@@ -23,5 +25,5 @@ class RandomStrategy:
         dist[pick] += 0.7
         return dist
 
-    def update(self, colour, pos=None, ai_guess=None, order=None):
+    def update(self, colour, pos, ai_guess, order):
         pass  # deze strategie leert niets

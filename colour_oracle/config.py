@@ -1,38 +1,41 @@
-"""Instellingen die je zelf kunt aanpassen. Pas een waarde aan, sla op en start opnieuw."""
+"""Instellingen die je zelf kunt aanpassen. Pas een waarde aan, sla op en start opnieuw.
 
-# Lazy import (Python 3.15+), zie colour_oracle/__init__.py
-__lazy_modules__ = {"math"}
-
-import math
-
+Bij het opstarten controleert colour_oracle/validation.py of de waarden kloppen.
+"""
 
 # ---------------------------------------------------------------------------
 # Spelinstellingen
 # ---------------------------------------------------------------------------
-TOTAL_ROUNDS = 100       # vaste spellengte
-WIN_THRESHOLD = 0.27     # de AI moet strikt onder deze nauwkeurigheid eindigen
+# Spelvormen: sleutel -> (aantal rondes, drempel). De AI moet strikt onder de
+# drempel eindigen. Meer rondes betekent minder geluk en meer kunde.
+# De namen op het beginscherm staan in i18n.py als "mode_<sleutel>".
+MODES = {
+    "quick": (30, 0.30),
+    "normal": (100, 0.27),
+    "expert": (200, 0.26),
+}
+DEFAULT_MODE = "normal"  # spelvorm die bij het opstarten gekozen is
 REVEAL_MS = 750          # hoe lang de gok van de AI zichtbaar blijft na een keuze
 SHUFFLE_MS = 250         # duur van de schudanimatie
 CREATOR_NAME = "Niels"   # naam op het beginscherm, voor vragen en uitleg
+SEED = None              # vast getal = elk spel dezelfde tegels en AI-loting, None = willekeurig
 
 # ---------------------------------------------------------------------------
 # AI-instellingen
 # ---------------------------------------------------------------------------
-ETA = 0.35               # leersnelheid van de multiplicative weights update
+ETA = 1.0                # leersnelheid van de multiplicative weights update
 FLOOR = 0.03             # kleinste aandeel dat een strategie mag houden
+MEMORY_GAMES = 10        # aantal spellen dat de AI onthoudt als het geheugen aanstaat
 
 # Strategieën in het spel, in weergavevolgorde. Haal een sleutel weg om een
 # strategie uit te zetten.
 # Sleutels: colours, bias, random, streak, step, lag, reaction, position, pair
+# "random" staat standaard uit: die leert niets en voegt alleen ruis toe.
 ACTIVE_STRATEGIES = (
-    "colours", "bias", "random", "streak", "step", "lag", "reaction", "position", "pair",
+    "colours", "bias", "streak", "step", "lag", "reaction", "position", "pair",
 )
 
 # ---------------------------------------------------------------------------
 # Taal
 # ---------------------------------------------------------------------------
 DEFAULT_LANGUAGE = "nl"   # taal bij het opstarten: "nl" of "en"
-
-# Maximaal aantal AI-treffers waarbij de AI nog strikt onder de drempel blijft.
-# De 1e-9 voorkomt een afrondingsfout bij floats (bijvoorbeeld 0.27 * 100).
-MAX_AI_HITS = math.ceil(WIN_THRESHOLD * TOTAL_ROUNDS - 1e-9) - 1

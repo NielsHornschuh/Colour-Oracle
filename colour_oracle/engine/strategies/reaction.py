@@ -5,12 +5,12 @@ __lazy_modules__ = {"math"}
 
 import math
 
-from colour_oracle.config import WIN_THRESHOLD
 from colour_oracle.constants import N, UNIFORM
 from colour_oracle.engine.helpers import normalize
+from colour_oracle.engine.strategies.base import Strategy
 
 
-class ReactionStrategy:
+class ReactionStrategy(Strategy):
     """Feedback: toetst welke zichtbare terugkoppeling jouw gedrag verandert.
 
     Drie signalen worden los van elkaar gemeten:
@@ -25,12 +25,8 @@ class ReactionStrategy:
     MIN_TRIALS = 5   # minimaal aantal waarnemingen per situatie voordat er getoetst wordt
 
     def __init__(self, rng=None):
-        self.last = None            # laatst gekozen kleur
-        self.ai_last = None         # laatste gok van de AI
-        self.hit_last = None        # raakte de AI de vorige ronde
-        self.prev_order = None      # tegelvolgorde van de vorige ronde
-        self.n = 0                  # aantal gespeelde rondes
-        self.ai_hits = 0            # aantal AI-treffers, voor de getoonde nauwkeurigheid
+        super().__init__(rng)
+        self.start_game(threshold=1.0)
         # Per situatie: [keren dat je dezelfde kleur koos, aantal kansen]
         self.stay_by_status = {True: [0, 0], False: [0, 0]}   # True = groen
         self.stay_by_hit = {True: [0, 0], False: [0, 0]}      # True = AI had raak
@@ -42,10 +38,19 @@ class ReactionStrategy:
         # Vertrouwen per signaal van de laatste voorspelling (bruikbaar voor het dev screen)
         self.trust = {"accuracy": 0.0, "ai_result": 0.0, "movement": 0.0}
 
+    def start_game(self, threshold):
+        self.threshold = threshold  # drempel van de huidige spelvorm
+        self.last = None            # laatst gekozen kleur
+        self.ai_last = None         # laatste gok van de AI
+        self.hit_last = None        # raakte de AI de vorige ronde
+        self.prev_order = None      # tegelvolgorde van de vorige ronde
+        self.n = 0                  # aantal gespeelde rondes in dit spel
+        self.ai_hits = 0            # aantal AI-treffers, voor de getoonde nauwkeurigheid
+
     # ----- hulpfuncties ---------------------------------------------------
     def _green(self):
         # Zo ziet de speler de nauwkeurigheid: groen onder de drempel
-        return self.n == 0 or self.ai_hits / self.n < WIN_THRESHOLD
+        return self.n == 0 or self.ai_hits / self.n < self.threshold
 
     @staticmethod
     def _rate(pair):
@@ -137,7 +142,7 @@ class ReactionStrategy:
                     self._boost(weights, tiles, ratio * len(tiles) / N, t)
         return normalize(weights)
 
-    def update(self, colour, pos=None, ai_guess=None, order=None):
+    def update(self, colour, pos, ai_guess, order):
         green = self._green()   # de status op het moment van de keuze
         if self.last is not None and self.hit_last is not None:
             stay = int(colour == self.last)
@@ -159,5 +164,5 @@ class ReactionStrategy:
         self.ai_hits += int(ai_guess == colour)
         self.last = colour
         self.ai_last = ai_guess
-        self.hit_last = (ai_guess == colour) if ai_guess is not None else None
+        self.hit_last = ai_guess == colour
         self.prev_order = list(order)

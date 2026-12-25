@@ -1,8 +1,5 @@
 """Kleine hulpfuncties voor kansen en tegelvolgordes."""
 
-# Lazy import (Python 3.15+), zie colour_oracle/__init__.py
-__lazy_modules__ = {"random"}
-
 import random
 
 from colour_oracle.constants import N, UNIFORM
@@ -34,10 +31,13 @@ def to_colour_dist(pos_dist, order):
     return dist
 
 
-def random_order(previous=None):
-    """Geef een willekeurige tegelvolgorde die verschilt van de vorige."""
+def random_order(previous=None, rng=random):
+    """Geef een willekeurige tegelvolgorde die verschilt van de vorige.
+
+    Geef een random.Random met een vaste seed mee voor herhaalbare spellen.
+    """
     order = list(range(N))
     while True:
-        random.shuffle(order)
+        rng.shuffle(order)
         if order != previous:
             return order

@@ -4,12 +4,12 @@ Een spel waarin jij een AI probeert te slim af te zijn.
 
 Elke ronde staan vier gekleurde tegels in willekeurige volgorde. De AI legt
 vooraf vast welke kleur jij gaat kiezen. Jij houdt de nauwkeurigheid van de AI
-onder de drempel gedurende 100 rondes om te winnen. Na elke ronde schudden de
+onder de drempel tot de laatste ronde om te winnen. Na elke ronde schudden de
 tegels.
 
-De AI combineert negen strategieën met een Hedge-achtige *multiplicative
-weights update*. Strategieën die goed voorspellen krijgen meer gewicht;
-strategieën die minder goed werken krijgen minder gewicht.
+De AI combineert acht strategieën met een Hedge-achtige *multiplicative
+weights update*. Een strategie krijgt meer gewicht naarmate ze een hogere kans
+gaf aan de kleur die jij echt koos.
 
 ## Benodigdheden
 
@@ -41,12 +41,40 @@ kun je `main.py` openen en uitvoeren. De applicatie opent een Tkinter-venster.
 - De toetsen volgen de schermpositie van links naar rechts, niet de kleur.
 - De AI maakt haar voorspelling voordat jij kiest.
 - Na je keuze wordt de voorspelling getoond en leert de AI van het resultaat.
-- Je wint als de AI na 100 rondes strikt onder **27%** nauwkeurigheid blijft.
+- Je wint als de AI na de laatste ronde strikt onder de drempel blijft.
+- Staat je nederlaag vast, dan kun je met **Bekijk uitslag** direct stoppen.
+- **Opnieuw** en **Menu** vragen om een tweede klik zodra je gespeeld hebt.
 - Bij vier even waarschijnlijke kleuren is de gemiddelde basisnauwkeurigheid 25%.
   Voorspelbare patronen maken het voor de AI makkelijker.
 
-Op het beginscherm kun je rechtsboven wisselen tussen Nederlands en Engels.
-De standaardtaal is Nederlands.
+Rechtsboven wissel je tussen Nederlands en Engels, ook tijdens het spel. De
+standaardtaal is Nederlands. Alle knoppen werken ook met Tab en Enter of spatie.
+
+### Spelvormen
+
+| Spelvorm | Rondes | Drempel | Winkans bij puur willekeurig kiezen |
+| --- | --- | --- | --- |
+| Snel | 30 | 30% | ongeveer 67% |
+| Normaal | 100 | 27% | ongeveer 64% |
+| Expert | 200 | 26% | ongeveer 60% |
+
+Hoe meer rondes, hoe zwaarder een voorspelbaar patroon je wordt aangerekend.
+
+### Na afloop
+
+Het eindscherm toont het verloop van de nauwkeurigheid en je opvallendste
+gewoontes, vergeleken met toeval. Een ster betekent dat het verschil duidelijk
+groter is dan je bij willekeurig kiezen verwacht.
+
+### Scores en geheugen
+
+Per spelvorm bewaart het spel je record en winreeks. Met **AI onthoudt jou** op
+het beginscherm leert de AI ook van je vorige spellen (maximaal
+`MEMORY_GAMES`). Dit staat standaard uit, en alleen spellen die je met het
+geheugen aan speelt worden bewaard. **Vergeet mij** wist dat geheugen.
+
+Alles staat lokaal in `.colour_oracle.json` in je gebruikersmap. Verwijder dat
+bestand om ook de scores te wissen.
 
 ## Projectstructuur
 
@@ -54,28 +82,43 @@ De standaardtaal is Nederlands.
 main.py
 colour_oracle/
 ├── config.py                 # spel- en AI-instellingen
+├── validation.py             # controleert config.py bij het opstarten
+├── modes.py                  # spelvormen en hun limieten
+├── profile.py                # scores en het geheugen van de AI
 ├── constants.py              # kleuren en gedeelde constanten
 ├── i18n.py                   # Nederlandse en Engelse teksten
 ├── engine/
 │   ├── ensemble.py           # combinatie en gewichten van strategieën
 │   ├── helpers.py            # gedeelde AI-hulpfuncties
-│   └── strategies/           # afzonderlijke voorspellers
+│   ├── insights.py           # patronen van de speler, voor het eindscherm
+│   └── strategies/           # afzonderlijke voorspellers, met base.py als basis
 └── ui/                       # Tkinter-schermen, tegels en panelen
+tests/                        # automatische tests
 ```
 
 De AI-logica, gebruikersinterface en configuratie zijn van elkaar gescheiden.
 Daardoor kun je een strategie of een UI-onderdeel aanpassen zonder alles in
 één bestand te wijzigen.
 
+## Tests
+
+```text
+python -m unittest
+```
+
+De tests gebruiken alleen de standaardbibliotheek en raken je eigen scores niet
+aan. De tests voor de interface openen kort een venster.
+
 ## De negen strategieën
 
-De strategieën worden in deze volgorde geladen:
+Er zijn negen strategieën. Alles behalve `random` staat standaard aan:
 
 1. **Markov Chain (1-Step / 2-Step)** (`colours`) — voorspelt op basis van de
    vorige één of twee gekozen kleuren.
 2. **Frequency & Recency Bias** (`bias`) — combineert keuze-frequentie met
    extra gewicht voor recente keuzes.
 3. **Baseline Randomizer** (`random`) — een zachte willekeurige 'basisvoorspeller'.
+   Staat standaard uit, omdat die niets leert en alleen ruis toevoegt.
 4. **Anti-Streak Predictor** (`streak`) — herkent reeksen en voorspelt een
    herhaling of wissel.
 5. **Step Habit & Position Delta** (`step`) — leert patronen in sprongen tussen
@@ -99,8 +142,10 @@ opnieuw.
 
 | Instelling | Betekenis |
 | --- | --- |
-| `TOTAL_ROUNDS` | Aantal rondes per spel |
-| `WIN_THRESHOLD` | Maximale AI-nauwkeurigheid; de AI moet hier strikt onder blijven |
+| `MODES` | Spelvormen: aantal rondes en de drempel waar de AI strikt onder moet blijven |
+| `DEFAULT_MODE` | Spelvorm die bij het opstarten gekozen is |
+| `SEED` | Vast getal voor herhaalbare spellen, `None` voor willekeurig |
+| `MEMORY_GAMES` | Aantal spellen dat de AI onthoudt als het geheugen aanstaat |
 | `ETA` | Leersnelheid van de multiplicative weights update |
 | `FLOOR` | Minimumgewicht voor elke actieve strategie |
 | `ACTIVE_STRATEGIES` | Strategieën die aan het ensemble deelnemen |
@@ -109,20 +154,24 @@ opnieuw.
 | `SHUFFLE_MS` | Duur van de schudanimatie |
 | `DEFAULT_LANGUAGE` | Starttaal: `nl` of `en` |
 
+Bij het opstarten controleert het spel deze waarden. Klopt er iets niet, dan
+staat in de terminal wat je moet aanpassen.
+
 Een strategie uitschakelen kan door haar sleutel uit `ACTIVE_STRATEGIES` te
 halen. Voeg een nieuwe strategie toe als klasse in
-`colour_oracle/engine/strategies/`, registreer haar in `strategies/__init__.py`
+`colour_oracle/engine/strategies/` die erft van `Strategy` uit `base.py`, registreer haar in `strategies/__init__.py`
 en voeg haar sleutel toe aan `ACTIVE_STRATEGIES`.
 
 ## Dev screen
 
-Druk tijdens het spel op **Ctrl+Shift+D** om het dev screen te openen. Het
+Druk op **Ctrl+Shift+D** om het dev screen rechts naast het spel te openen. Het
 toont de live gewichten van alle strategieën. Als `reaction` actief is, worden
 ook de drie vertrouwenswaarden van de zichtbare signalen getoond.
 
 Met de schakelaar **Show AI prediction before pick**, kun je de voorspelling
 vooraf zichtbaar maken. Dit is bedoeld voor demonstraties: het dev screen
-verandert de werking van de AI niet.
+verandert de werking van de AI niet, maar zo'n spel krijgt het label **DEMO** en
+telt niet mee voor je scores.
 
 ## Problemen oplossen
 

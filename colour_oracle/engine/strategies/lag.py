@@ -7,9 +7,10 @@ from collections import deque
 
 from colour_oracle.constants import N, UNIFORM
 from colour_oracle.engine.helpers import normalize
+from colour_oracle.engine.strategies.base import Strategy
 
 
-class LagStrategy:
+class LagStrategy(Strategy):
     """Statistisch: kleurherhalingen van 2 en 3 keuzes terug, en 'koude' kleuren."""
 
     label = "Gambler's Fallacy Balancer"
@@ -17,11 +18,15 @@ class LagStrategy:
     WINDOW = 3         # aantal recente keuzes dat telt voor 'koud'
 
     def __init__(self, rng=None):
+        super().__init__(rng)
         self.history = deque(maxlen=self.WINDOW)
         self.lag_hits = {lag: 0 for lag in self.LAGS}
         self.lag_trials = {lag: 0 for lag in self.LAGS}
         self.cold_hits = 0.0           # hoe vaak een koude kleur gekozen werd
         self.cold_expected = 0.0       # hoe vaak dat bij puur toeval te verwachten was
+
+    def start_game(self, threshold):
+        self.history.clear()
 
     def _absent(self):
         # Kleuren die in het recente venster niet voorkwamen
@@ -49,7 +54,7 @@ class LagStrategy:
             weights[c] *= inside if c in absent else outside
         return normalize(weights)
 
-    def update(self, colour, pos=None, ai_guess=None, order=None):
+    def update(self, colour, pos, ai_guess, order):
         past = list(self.history)
         for lag in self.LAGS:
             if len(past) >= lag:

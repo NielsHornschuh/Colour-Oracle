@@ -7,19 +7,25 @@ from collections import defaultdict, deque
 
 from colour_oracle.constants import N, UNIFORM
 from colour_oracle.engine.helpers import normalize, to_colour_dist
+from colour_oracle.engine.strategies.base import Strategy
 
 
-class StepStrategy:
+class StepStrategy(Strategy):
     """Structureel: Markov chain op verschillen tussen schermposities (een motorische gewoonte)."""
 
     label = "Step Habit & Position Delta"
 
     def __init__(self, max_order=2, rng=None):
+        super().__init__(rng)
         self.max_order = max_order
         self.deltas = deque(maxlen=max_order)   # laatste positiesprongen
         # tables[k][context] = telling van de sprong die volgde op die context
         self.tables = {k: defaultdict(lambda: [0] * N) for k in range(0, max_order + 1)}
         self.last_pos = None
+
+    def start_game(self, threshold):
+        self.last_pos = None
+        self.deltas.clear()
 
     def _context(self, k):
         # k = 0 is de algemene verdeling van sprongen, zonder context
@@ -40,7 +46,7 @@ class StepStrategy:
                 return to_colour_dist(pos_dist, order)
         return list(UNIFORM)
 
-    def update(self, colour, pos=None, ai_guess=None, order=None):
+    def update(self, colour, pos, ai_guess, order):
         if self.last_pos is not None:
             delta = (pos - self.last_pos) % N   # sprong rond het scherm, modulo N
             for k in range(0, self.max_order + 1):
